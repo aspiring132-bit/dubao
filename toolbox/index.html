@@ -1,0 +1,1740 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>杜堡工具箱</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #17243a;
+      --muted: #6d798b;
+      --line: #dce3ed;
+      --paper: #ffffff;
+      --canvas: #f4f6f9;
+      --blue: #135fbd;
+      --blue-dark: #0c4d9d;
+      --green: #137a52;
+      --green-soft: #eaf7f1;
+      --red: #b73c49;
+      --red-soft: #fff0f1;
+      --amber: #93610a;
+      --amber-soft: #fff7e5;
+      --shadow: 0 14px 38px rgba(28, 49, 78, .08);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--canvas);
+      color: var(--ink);
+      font: 14px/1.55 "Segoe UI", "Microsoft YaHei", sans-serif;
+    }
+    button, input { font: inherit; }
+    button {
+      min-height: 39px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 8px 14px;
+      background: #fff;
+      color: var(--ink);
+      cursor: pointer;
+      font-weight: 650;
+    }
+    button:hover:not(:disabled) { border-color: #a9bad0; background: #f8faff; }
+    button:disabled { opacity: .48; cursor: not-allowed; }
+    button.primary { color: #fff; border-color: var(--blue); background: var(--blue); }
+    button.primary:hover:not(:disabled) { border-color: var(--blue-dark); background: var(--blue-dark); }
+    button.green { color: #fff; border-color: var(--green); background: var(--green); }
+    .shell { width: min(1320px, calc(100% - 32px)); margin: 32px auto 50px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 20px; }
+    .app-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .app-tab.active { color: #fff; border-color: var(--blue); background: var(--blue); }
+    .app-view[hidden] { display: none; }
+    #adrFrame { display: block; width: 100%; height: 75vh; min-height: 580px; border: 0; }
+    .cmr-form { display: grid; gap: 14px; max-width: 660px; }
+    .cmr-form :is(select, textarea) { width: 100%; border: 1px solid var(--line); border-radius: 9px; padding: 10px; font: inherit; }
+    .cmr-form textarea { resize: vertical; }
+    .cmr-paper-wrap { overflow: auto; padding: 16px 0; }
+    .cmr-paper-wrap[hidden], .cmr-form [hidden] { display: none; }
+    .cmr-paper { width: 190mm; min-height: 267mm; margin: 0 auto 12px; background: #fff; color: #111; padding: 3mm; border-top: 6mm solid #111; border-bottom: 5mm solid #111; font: 9pt/1.22 Arial, sans-serif; }
+    .cmr-grid { display: grid; grid-template-columns: repeat(18, minmax(0, 1fr)); border-top: 1px solid; border-left: 1px solid; }
+    .cmr-box { border-right: 1px solid; border-bottom: 1px solid; padding: 1.1mm 1.4mm; overflow-wrap: anywhere; }
+    .cmr-box label { display: block; font-size: 7pt; }
+    .cmr-value { margin: 1.7mm 0 0; white-space: pre-wrap; font: inherit; }
+    .cmr-sign { display: flex; flex-direction: column; justify-content: space-between; }
+    .cmr-ref { display: block; font: 8pt/1.25 Consolas, monospace; overflow-wrap: anywhere; }
+    .cmr-costs { margin-top: 1mm; display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; font-size: 6.5pt; }
+    .cmr-costs span { padding: .35mm; border-bottom: 1px solid #555; border-right: 1px solid #555; }
+    #palletView table { min-width: 560px; }
+    #palletView .workflow { margin-bottom: 16px; }
+    #palletView canvas { display: block; }
+    #prealertView.legacy table :is(th, td):nth-child(n+10):not(:last-child) { display: none; }
+    #dropZone { display: none; }
+    .packing-query { display: grid; grid-template-columns: 1.2fr 1fr 1fr auto; align-items: end; gap: 12px; padding: 18px; border: 1px solid var(--line); border-radius: 12px; }
+    .packing-template { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .packing-template select { min-width: 260px; }
+    .packing-query-actions { display: flex; gap: 8px; align-items: end; }
+    .query-grid { display: grid; grid-template-columns: 1fr 1.45fr 1fr 1fr auto; align-items: end; gap: 12px; }
+    .multi-select { position: relative; }
+    .multi-trigger {
+      width: 100%; min-height: 43px; display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+      padding: 6px 36px 6px 8px; text-align: left; font-weight: 400;
+    }
+    .multi-trigger::after { content: "⌄"; position: absolute; right: 13px; top: 10px; color: var(--muted); font-size: 17px; }
+    .multi-placeholder { color: var(--muted); }
+    .multi-chip {
+      display: inline-flex; align-items: center; gap: 6px; border-radius: 999px;
+      padding: 4px 7px 4px 10px; color: #174f91; background: #eaf3ff; font-size: 12px; font-weight: 700;
+    }
+    .multi-chip-remove {
+      display: grid; place-items: center; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 50%;
+      color: #174f91; background: #cfe3fb; font-size: 14px; line-height: 18px;
+    }
+    .multi-menu {
+      position: absolute; z-index: 8; top: calc(100% + 5px); left: 0; right: 0;
+      display: grid; gap: 3px; padding: 6px; border: 1px solid var(--line); border-radius: 10px;
+      background: #fff; box-shadow: 0 14px 34px rgba(28,49,78,.16);
+    }
+    .multi-menu[hidden] { display: none; }
+    .multi-option { display: flex; justify-content: space-between; width: 100%; border: 0; text-align: left; font-weight: 500; }
+    .multi-option.selected { color: var(--blue); background: #eef5ff; }
+    .brand { display: flex; align-items: center; gap: 13px; }
+    .brand-mark {
+      display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px;
+      color: #fff; background: var(--blue); font-weight: 800; letter-spacing: -.04em;
+    }
+    h1 { margin: 0; font-size: 23px; letter-spacing: -.02em; }
+    .subtitle { margin: 3px 0 0; color: var(--muted); font-size: 13px; }
+    .card { background: var(--paper); border: 1px solid var(--line); border-radius: 15px; box-shadow: var(--shadow); }
+    .session-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .session-card { display: flex; align-items: center; gap: 12px; padding: 15px 17px; }
+    .session-action {
+      width: 100%; min-height: 0; border-radius: 15px; text-align: left; background: var(--paper);
+      transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease;
+    }
+    .session-action:hover:not(:disabled) {
+      border-color: #a9bad0; background: #fff; transform: translateY(-1px);
+      box-shadow: 0 16px 42px rgba(28, 49, 78, .12);
+    }
+    .session-chevron { color: #92a0b2; font-size: 18px; line-height: 1; }
+    .session-icon {
+      display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px;
+      color: var(--blue); background: #eef5ff; font-weight: 800;
+    }
+    .session-main { min-width: 0; flex: 1; }
+    .session-title { font-weight: 760; }
+    .session-message { margin-top: 2px; color: var(--muted); font-size: 12px; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px; border-radius: 999px;
+      padding: 5px 9px; font-size: 12px; font-weight: 700;
+    }
+    .badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+    .badge.ready { color: var(--green); background: var(--green-soft); }
+    .badge.waiting { color: var(--amber); background: var(--amber-soft); }
+    .badge.error { color: var(--red); background: var(--red-soft); }
+    .workflow { padding: 20px; }
+    .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
+    .step { position: relative; min-height: 70px; border: 1px solid var(--line); border-radius: 11px; padding: 12px 13px 12px 48px; background: #fbfcfe; }
+    .step-number {
+      position: absolute; left: 13px; top: 13px; display: grid; place-items: center;
+      width: 25px; height: 25px; border-radius: 8px; color: var(--blue); background: #e9f2fd; font-weight: 800;
+    }
+    .step strong { display: block; margin-bottom: 2px; }
+    .step span { color: var(--muted); font-size: 12px; }
+    .drop-zone {
+      border: 1.5px dashed #aabbd0;
+      border-radius: 13px;
+      padding: 30px 22px;
+      text-align: center;
+      background: #fbfcfe;
+      transition: .16s ease;
+    }
+    .drop-zone.dragover { border-color: var(--blue); background: #f1f7ff; }
+    .drop-zone h2 { margin: 0 0 5px; font-size: 17px; }
+    .drop-zone p { margin: 0 0 14px; color: var(--muted); font-size: 12px; }
+    #fileInput { display: none; }
+    .file-info {
+      display: none; grid-template-columns: 1.6fr repeat(4, minmax(100px, .7fr));
+      gap: 8px; margin-top: 14px; padding: 13px; border-radius: 11px; background: #f6f9fc;
+    }
+    .file-info.visible { display: grid; }
+    .metric { min-width: 0; }
+    .metric-label { color: var(--muted); font-size: 11px; }
+    .metric-value { margin-top: 2px; font-weight: 740; overflow-wrap: anywhere; }
+    .action-row { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin-top: 15px; }
+    .push { flex: 1; }
+    .status-line { min-height: 22px; margin-top: 12px; color: var(--muted); font-size: 13px; }
+    .status-line.error { color: var(--red); }
+    .notice { margin-top: 14px; padding: 11px 13px; border-radius: 9px; background: #f2f7fd; color: #4f6682; font-size: 12px; }
+    .notice strong { color: var(--ink); }
+    .results { margin-top: 16px; overflow: hidden; }
+    .results-head {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+      gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--line);
+    }
+    .results-head h2 { margin: 0; font-size: 17px; }
+    .results-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .summary { margin-left: 6px; color: var(--muted); font-size: 12px; font-weight: 400; }
+    .table-wrap { max-height: 560px; overflow: auto; }
+    table { width: 100%; min-width: 1120px; border-collapse: separate; border-spacing: 0; text-align: left; }
+    th, td { padding: 11px 12px; border-bottom: 1px solid #edf1f5; vertical-align: top; }
+    th {
+      position: sticky; top: 0; z-index: 1; color: #59687b; background: #f8fafc;
+      font-size: 11px; font-weight: 760; white-space: nowrap;
+    }
+    td { font-size: 12px; }
+    tbody tr:hover td { background: #fbfdff; }
+    .mono { font-family: Consolas, "Cascadia Code", monospace; overflow-wrap: anywhere; }
+    .ok-text { color: var(--green); font-weight: 700; }
+    .error-text { color: var(--red); max-width: 240px; }
+    .empty { padding: 36px 20px; color: var(--muted); text-align: center; }
+    .foot { margin: 13px 2px 0; color: var(--muted); font-size: 11px; }
+    body.modal-open { overflow: hidden; }
+    .modal[hidden] { display: none; }
+    .modal {
+      position: fixed; inset: 0; z-index: 20; display: grid; place-items: center;
+      padding: 18px; background: rgba(15, 27, 45, .46); backdrop-filter: blur(3px);
+    }
+    .modal-panel {
+      width: min(560px, 100%); max-height: min(760px, calc(100vh - 36px)); overflow: auto;
+      border-radius: 16px; background: #fff; box-shadow: 0 28px 80px rgba(12, 27, 48, .24);
+    }
+    .modal-head {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+      padding: 20px 21px 15px; border-bottom: 1px solid var(--line);
+    }
+    .modal-head h2 { margin: 0; font-size: 18px; }
+    .modal-head p { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+    .icon-button { width: 34px; min-height: 34px; padding: 0; border-radius: 9px; font-size: 20px; font-weight: 400; }
+    .modal-body { padding: 20px 21px 22px; }
+    .form-grid { display: grid; gap: 13px; }
+    .field { display: grid; gap: 5px; }
+    .field span { color: #445269; font-size: 12px; font-weight: 700; }
+    .field input, .field select {
+      width: 100%; min-height: 41px; border: 1px solid var(--line); border-radius: 9px;
+      padding: 8px 10px; color: var(--ink); background: #fff; font: inherit;
+    }
+    .field input:focus, .field select:focus { outline: 2px solid #cfe2fb; border-color: var(--blue); }
+    .helper { margin: 0; color: var(--muted); font-size: 12px; }
+    .modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 9px; margin-top: 16px; }
+    .modal-message { min-height: 20px; margin-top: 12px; color: var(--muted); font-size: 12px; }
+    .modal-message.error { color: var(--red); }
+    .diagnostic-list { display: grid; gap: 10px; }
+    .diagnostic-row {
+      display: flex; align-items: center; gap: 12px; padding: 13px;
+      border: 1px solid var(--line); border-radius: 11px; background: #fbfcfe;
+    }
+    .diagnostic-copy { min-width: 0; flex: 1; }
+    .diagnostic-title { font-weight: 750; }
+    .diagnostic-detail { margin-top: 2px; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+    .section-label { margin: 0 0 10px; color: #445269; font-size: 12px; font-weight: 800; }
+    .divider { height: 1px; margin: 18px 0; background: var(--line); }
+    .qr-box {
+      display: grid; justify-items: center; gap: 8px; margin-top: 14px; padding: 16px;
+      border: 1px solid var(--line); border-radius: 11px; background: #f8fafc;
+    }
+    .qr-box[hidden] { display: none; }
+    .qr-box img { width: 210px; height: 210px; padding: 8px; border-radius: 10px; background: #fff; image-rendering: auto; }
+    .qr-box strong { font-size: 13px; }
+    .qr-box span { color: var(--muted); font-size: 12px; text-align: center; }
+
+    @media print {
+      @page cmrSheet { size: A4 portrait; margin: 8mm; }
+      body.printing-cmr { background: white; }
+      body.printing-cmr .shell { width: auto; margin: 0; }
+      body.printing-cmr .topbar, body.printing-cmr .app-tabs,
+      body.printing-cmr #prealertView, body.printing-cmr #wmsView,
+      body.printing-cmr #cmrControls, body.printing-cmr #truckAdrResults { display: none !important; }
+      body.printing-cmr .cmr-paper-wrap { overflow: visible; padding: 0; }
+      body.printing-cmr .cmr-paper { page: cmrSheet; margin: 0 auto; break-inside: avoid; }
+      body.printing-cmr .cmr-paper + .cmr-paper { break-before: page; }
+      body.printing-wms { background: #fff; }
+      body.printing-wms .shell { width: 100%; margin: 0; }
+      body.printing-wms .topbar,
+      body.printing-wms .app-tabs,
+      body.printing-wms #prealertView,
+      body.printing-wms #wmsView > .workflow,
+      body.printing-wms #wmsView > .foot,
+      body.printing-wms .results-actions { display: none !important; }
+      body.printing-wms #wmsView { display: block !important; }
+      body.printing-wms #wmsPrintContext { display: block !important; }
+      body.printing-wms #wmsView .results { margin: 0; border: 0; box-shadow: none; }
+      body.printing-wms #wmsView .results-head { padding: 0 0 12px; }
+      body.printing-wms #wmsView .table-wrap { max-height: none; overflow: visible; }
+      body.printing-wms #wmsView table { min-width: 0; }
+      body.printing-wms #wmsView th { position: static; }
+      body.printing-wms #wmsView th,
+      body.printing-wms #wmsView td { color: #000; border-color: #aaa; }
+    }
+
+    @media (max-width: 860px) {
+      .shell { width: min(100% - 20px, 1320px); margin-top: 20px; }
+      .session-grid, .steps { grid-template-columns: 1fr; }
+      .query-grid { grid-template-columns: 1fr; }
+      .packing-query { grid-template-columns: 1fr; }
+      .file-info { grid-template-columns: 1fr 1fr; }
+      .file-info .metric:first-child { grid-column: 1 / -1; }
+      .workflow { padding: 15px; }
+      .push { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar" style="justify-content:space-between;gap:12px;flex-wrap:wrap">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">JD</div>
+        <div>
+          <h1>杜堡工具箱 <small id="appVersion" class="summary" hidden></small></h1>
+          <p class="subtitle">仓库查询、承运商预报和运输文件生成。</p>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center"><label for="languageSelect">语言 / Language</label><select id="languageSelect" aria-label="Language"><option value="zh">中文</option><option value="en">English</option></select><button id="diagnosticsOpen" type="button" aria-haspopup="dialog">排查日志</button></div>
+    </header>
+    <dialog id="diagnosticsDialog" aria-labelledby="diagnosticsTitle"
+      style="max-width:min(680px, calc(100vw - 32px)); max-height:80vh; border:1px solid #d5deeb; border-radius:14px; padding:24px; color:inherit">
+      <h2 id="diagnosticsTitle">排查日志</h2>
+      <label><input id="diagnosticsFeature" type="checkbox" checked> 仅显示当前功能</label>
+      <p id="diagnosticsMessage" role="status"></p>
+      <a id="diagnosticsQuickExport" hidden>一键导出 TXT</a>
+      <ul id="diagnosticsList"></ul>
+      <form method="dialog"><button type="submit">关闭</button></form>
+    </dialog>
+
+    <nav class="app-tabs" aria-label="功能分页">
+      <button id="prealertTab" class="app-tab active" type="button" aria-pressed="true">DHL Pre-Alert</button>
+      <button id="prealert2Tab" class="app-tab" type="button" aria-pressed="false">DHL Pre-Alert 2.0</button>
+      <button id="wmsTab" class="app-tab" type="button" aria-pressed="false">iWMS 交接查询</button>
+      <button id="cmrTab" class="app-tab" type="button" aria-pressed="false">CMR&amp;卡车ADR</button>
+      <button id="adrTab" class="app-tab" type="button" aria-pressed="false" aria-controls="adrView">包裹 ADR</button>
+      <button id="palletTab" class="app-tab" type="button" aria-pressed="false" aria-controls="palletView">SO → PL 托盘</button>
+    </nav>
+
+    <div id="prealert2View" class="app-view" hidden><iframe id="prealert2Frame" title="DHL Pre-Alert 2.0" style="width:100%;min-height:1100px;border:0;border-radius:16px;background:#fff"></iframe></div>
+    <div id="prealertView" class="app-view">
+
+    <section class="session-grid" aria-label="接口连接状态">
+      <button id="dhlCard" class="card session-card session-action" type="button" aria-haspopup="dialog">
+        <div class="session-icon">D</div>
+        <div class="session-main">
+          <div class="session-title">DHL Tracking</div>
+          <div id="dhlMessage" class="session-message">正在检查服务端鉴权…</div>
+        </div>
+        <span id="dhlBadge" class="badge waiting">检查中</span>
+        <span class="session-chevron" aria-hidden="true">›</span>
+      </button>
+      <button id="fopCard" class="card session-card session-action" type="button" aria-haspopup="dialog">
+        <div class="session-icon">F</div>
+        <div class="session-main">
+          <div class="session-title">FOP 出库详情</div>
+          <div id="fopMessage" class="session-message">正在检查内网与登录会话…</div>
+        </div>
+        <span id="fopBadge" class="badge waiting">检查中</span>
+        <span class="session-chevron" aria-hidden="true">›</span>
+      </button>
+      <button id="prealertWmsCard" class="card session-card session-action" type="button"><div class="session-icon">W</div><div class="session-main"><div class="session-title">iWMS 打包查询</div><div id="prealertWmsMessage" class="session-message">正在检查登录会话…</div></div><span id="prealertWmsBadge" class="badge waiting">检查中</span><span class="session-chevron" aria-hidden="true">›</span></button>
+    </section>
+
+    <section class="card workflow">
+      <div class="steps" aria-label="处理步骤">
+        <div class="step">
+          <span class="step-number">1</span>
+          <strong>查询 iWMS 打包明细</strong>
+          <span>按仓库和打包时间读取订单、商品与 DHL 子单号</span>
+        </div>
+        <div class="step">
+          <span class="step-number">2</span>
+          <strong>自动查询</strong>
+          <span>DHL 获取主单号，FOP 获取国家和邮编</span>
+        </div>
+        <div class="step">
+          <span class="step-number">3</span>
+          <strong id="prealertExportTitle">导出承运商模板</strong>
+          <span id="prealertExportHint">生成含危险品申报字段的 13 列 Excel</span>
+        </div>
+      </div>
+
+      <div id="prealertPacking" class="packing-query">
+        <div class="field"><span>仓库</span><div id="prealertWarehousePicker" class="multi-select"><button id="prealertWarehouseTrigger" class="multi-trigger" type="button" aria-expanded="false" aria-haspopup="listbox"></button><div id="prealertWarehouseMenu" class="multi-menu" role="listbox" aria-multiselectable="true" hidden><button class="multi-option" type="button" data-prealert-warehouse="C0020000070" role="option">C0020000070 <span></span></button><button class="multi-option" type="button" data-prealert-warehouse="C0020000043" role="option">C0020000043 <span></span></button><button class="multi-option" type="button" data-prealert-warehouse="C0020000050" role="option">C0020000050 <span></span></button></div></div><small class="helper">可选择多个仓库，分别查询后汇总。</small></div>
+        <label class="field"><span>打包开始时间</span><input id="prealertStartTime" type="datetime-local" step="1"></label>
+        <label class="field"><span>打包结束时间</span><input id="prealertEndTime" type="datetime-local" step="1"></label>
+        <div class="packing-query-actions"><button id="prealertWmsLoginButton" type="button">登录 iWMS</button><button id="prealertQueryButton" class="primary" type="button" disabled>查询打包结果</button></div>
+        <label class="packing-template"><span>生成模板</span><select id="prealertTemplate"><option value="new">新版 · 13 列危险品模板</option><option value="legacy">旧版 · 8 列基础数据</option></select></label>
+      </div>
+      <div id="dropZone" class="drop-zone">
+        <h2>上传 Check Package Number Excel</h2>
+        <p>支持 .xlsx / .xls，系统会自动识别第一张工作表。</p>
+        <button id="selectButton" class="primary" type="button">选择 Excel 文件</button>
+        <input id="fileInput" type="file" accept=".xlsx,.xls">
+      </div>
+
+      <div id="fileInfo" class="file-info">
+        <div class="metric">
+          <div class="metric-label">来源</div>
+          <div id="fileName" class="metric-value">—</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">DHL 数据行</div>
+          <div id="rowCount" class="metric-value">0</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">子单号</div>
+          <div id="childCount" class="metric-value">0</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">订单</div>
+          <div id="orderCount" class="metric-value">0</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">SKU</div>
+          <div id="skuCount" class="metric-value">0</div>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button id="processButton" class="primary" type="button" disabled>开始生成</button>
+        <button id="exportButton" class="green" type="button" disabled>导出 Excel</button>
+        <span class="push"></span>
+        <button id="clearButton" type="button" disabled>清空</button>
+      </div>
+      <div class="notice">
+        <strong>输出范围：</strong>
+        <span id="prealertOutputHint">按打包时间查询完整分页，仅处理 JD0 开头的 DHL 数据行；达到 5000 行时提示缩短时间范围。</span>
+        订单号末尾的拆包后缀（如 _2、-3）会在查询 FOP 时自动去除，查询结果仍返填到原数据行。
+      </div>
+      <div id="warehouseSummary" class="status-line" role="status"></div><div id="statusLine" class="status-line" role="status" aria-live="polite"></div>
+      <span data-diagnostic-for=""></span>
+    </section>
+
+    <section class="card results">
+      <div class="results-head">
+        <h2>生成结果 <span id="resultSummary" class="summary"></span></h2>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>来源仓库</th>
+              <th>DHL 主单号</th>
+              <th>子单号（Piece ID）</th>
+              <th>国家</th>
+              <th>邮编</th>
+              <th>商品编码</th>
+              <th>商品名称</th>
+              <th>商家 SKU</th>
+              <th>数量</th>
+              <th>条码</th>
+              <th>品牌</th>
+              <th>是否带电</th>
+              <th>危险品管理</th>
+              <th>UN Code</th>
+              <th>电池净重</th>
+              <th>电池容量</th>
+              <th>商品毛重</th>
+              <th>PSN</th>
+              <th>主危险类别</th>
+              <th>次危险类别</th>
+              <th>是否豁免</th>
+              <th>ADR 分数</th>
+              <th>出库包装类型</th>
+              <th>状态</th>
+            </tr>
+          </thead>
+          <tbody id="resultsBody">
+            <tr><td class="empty" colspan="24">查询打包结果后开始生成</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <p class="foot">所有查询均由服务端执行。DHL 凭据和个人 FOP Cookie 不写入页面、Excel 或日志。</p>
+    </div>
+
+    <div id="wmsView" class="app-view" hidden>
+      <section class="card workflow">
+        <div class="results-head" style="padding:0 0 16px;border:0">
+          <div>
+            <h2>iWMS 交接查询</h2>
+            <p class="subtitle">按仓库与交接完成时间查询 SO、承运商单号、承运商名称和交接容器号。</p>
+          </div>
+          <span id="wmsSessionBadge" class="badge waiting">检查中</span>
+        </div>
+        <div class="query-grid">
+          <div class="field">
+            <span>仓库编码</span>
+            <div id="wmsWarehousePicker" class="multi-select">
+              <button id="wmsWarehouseTrigger" class="multi-trigger" type="button" aria-expanded="false" aria-haspopup="listbox"></button>
+              <div id="wmsWarehouseMenu" class="multi-menu" role="listbox" aria-multiselectable="true" hidden>
+                <button class="multi-option" type="button" data-warehouse="C0020000050" role="option">C0020000050 <span></span></button>
+                <button class="multi-option" type="button" data-warehouse="C0020000043" role="option">C0020000043 <span></span></button>
+                <button class="multi-option" type="button" data-warehouse="C0020000070" role="option">C0020000070 <span></span></button>
+              </div>
+            </div>
+            <small class="helper">可选择一个或多个仓库；每个仓库分别查询后合并结果。</small>
+          </div>
+          <div class="field">
+            <span>承运商</span>
+            <div id="wmsCarrierPicker" class="multi-select">
+              <button id="wmsCarrierTrigger" class="multi-trigger" type="button" aria-expanded="false" aria-haspopup="listbox"></button>
+              <div id="wmsCarrierMenu" class="multi-menu" role="listbox" aria-multiselectable="true" hidden>
+                <button class="multi-option" type="button" data-carrier="JB-DE DHL express 普货（超30KG）" role="option">JB-DE DHL express 普货（超30KG） <span></span></button>
+                <button class="multi-option" type="button" data-carrier="JB-DE DSP bulky DG" role="option">JB-DE DSP bulky DG <span></span></button>
+                <button class="multi-option" type="button" data-carrier="JB-DE DHL express 普货" role="option">JB-DE DHL express 普货 <span></span></button>
+                <button class="multi-option" type="button" data-carrier="JB-DE FedEx Regional Economy" role="option">JB-DE FedEx Regional Economy <span></span></button>
+                <button class="multi-option" type="button" data-carrier="JB-DE UPS DG" role="option">JB-DE UPS DG <span></span></button>
+              </div>
+            </div>
+            <small class="helper">可多选；不选择时返回全部承运商。</small>
+          </div>
+          <label class="field"><span>交接开始时间</span><input id="wmsStartTime" type="datetime-local" step="1"></label>
+          <label class="field"><span>交接完成时间</span><input id="wmsEndTime" type="datetime-local" step="1"></label>
+          <button id="wmsQueryButton" class="primary" type="button" disabled>开始查询</button>
+        </div>
+        <div class="action-row">
+          <button id="wmsLoginButton" type="button">登录 iWMS</button>
+          <button id="wmsCheckButton" type="button">检查连接</button>
+          <span id="wmsStatusLine" class="status-line" role="status"></span>
+          <span data-diagnostic-for="wms"></span>
+        </div>
+        <div class="notice"><strong>权限说明：</strong>需要连接 JD 内网或 VPN，并使用个人 iWMS 会话。Bearer Token 只保存在当前本地服务内存中，重启后需要重新登录。</div>
+      </section>
+      <section class="card results">
+        <div class="results-head">
+          <div>
+            <h2>iWMS 交接查询结果 <span id="wmsResultSummary" class="summary"></span></h2>
+            <p id="wmsPrintContext" class="subtitle" hidden></p>
+          </div>
+          <div class="results-actions">
+            <button id="wmsPrintButton" type="button" disabled>打印</button>
+            <button id="wmsExportButton" class="green" type="button" disabled>导出 Excel</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table style="min-width:760px">
+            <thead><tr><th>SO 单号</th><th>ship_no</th><th>承运商名称</th><th>交接容器号</th></tr></thead>
+            <tbody id="wmsResultsBody"><tr><td class="empty" colspan="4">设置查询条件后开始查询</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+      <p class="foot">查询结果自动遍历全部分页；单次最多 5000 行。</p>
+    </div>
+    <div id="cmrView" class="app-view" hidden>
+      <section id="cmrControls" class="card workflow">
+        <h2>CMR&amp;卡车ADR</h2>
+        <form id="cmrForm" class="cmr-form">
+          <label class="field"><span id="cmrOrderLabel">订单号</span><textarea id="cmrOrders" rows="6" required placeholder="可一次粘贴最多 100 个不同单号"></textarea></label>
+          <label class="field"><span>客户类型</span><select id="cmrCustomer" required><option value="">请选择客户</option><option value="dji">DJI 大疆</option><option value="anker">安克</option><option value="generic">通用</option></select></label>
+          <div class="action-row">
+            <button id="cmrGenerate" type="submit" class="primary">生成 CMR 和卡车 ADR</button>
+            <button id="cmrPrint" type="button" disabled>打印 CMR</button>
+            <button id="cmrLogin" type="button">FOP 登录状态</button>
+          </div>
+          <label class="field" id="cmrOverrideField" hidden><span>所选订单的收件人名称及完整地址</span><textarea id="cmrOverride" rows="4"></textarea></label>
+          <div id="cmrStatus" role="status" class="status-line"></div>
+          <span data-diagnostic-for="cmr"></span>
+        </form>
+      </section>
+      <div id="cmrPreview" class="cmr-paper-wrap" hidden aria-label="CMR 打印预览"></div>
+      <section id="truckAdrResults" class="card workflow" hidden aria-labelledby="truckAdrTitle">
+        <h2 id="truckAdrTitle">卡车 ADR</h2>
+        <p id="truckAdrStatus" role="status"></p>
+        <p id="truckAdrDownload" hidden></p>
+        <ul id="truckAdrFiles"></ul>
+        <ul id="truckAdrIssues"></ul>
+      </section>
+    </div>
+    <div id="adrView" class="app-view" hidden>
+      <iframe id="adrFrame" title="包裹 ADR"></iframe>
+    </div>
+    <div id="palletView" class="app-view" hidden>
+      <section class="card workflow">
+        <h2>SO → PL 托盘</h2>
+        <form id="palletForm" class="cmr-form">
+          <label class="field"><span>SO 单号</span><textarea id="palletOrders" rows="6" required placeholder="可一次粘贴最多 100 个不同的 SO 单号"></textarea></label>
+          <div class="action-row">
+            <button id="palletSubmit" class="primary" type="submit">查询托盘</button>
+            <button id="palletLogin" type="button">FOP 登录状态</button>
+          </div>
+          <div id="palletStatus" class="status-line" role="status"></div>
+          <span data-diagnostic-for="pallets"></span>
+        </form>
+      </section>
+      <section class="card" id="palletResults" hidden>
+        <div class="table-wrap">
+          <table><thead><tr><th scope="col">SO 单号</th><th scope="col">PL 托盘号</th><th scope="col">PL 条码</th></tr></thead><tbody id="palletRows"></tbody></table>
+        </div>
+      </section>
+      <ul id="palletIssues" hidden></ul>
+    </div>
+  </main>
+
+  <div id="dhlModal" class="modal" hidden>
+    <section class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="dhlModalTitle">
+      <header class="modal-head">
+        <div>
+          <h2 id="dhlModalTitle">DHL Tracking 鉴权</h2>
+          <p>管理员验证后可修改服务器保存的 DHL Basic Auth。</p>
+        </div>
+        <button class="icon-button" type="button" data-close-modal="dhlModal" aria-label="关闭">×</button>
+      </header>
+      <div class="modal-body">
+        <div id="adminAuthView">
+          <p id="adminModeHint" class="section-label">管理员验证</p>
+          <div class="form-grid">
+            <label class="field">
+              <span>管理员账号</span>
+              <input id="adminUsername" type="text" autocomplete="username">
+            </label>
+            <label class="field">
+              <span>管理员密码</span>
+              <input id="adminPassword" type="password" autocomplete="current-password">
+            </label>
+          </div>
+          <p id="adminSetupHint" class="helper"></p>
+          <div class="modal-actions">
+            <button id="adminLoginButton" class="primary" type="button">验证并继续</button>
+          </div>
+        </div>
+
+        <div id="dhlConfigView" hidden>
+          <p class="section-label">DHL Basic Auth 配置</p>
+          <div class="form-grid">
+            <label class="field">
+              <span>用户名</span>
+              <input id="dhlUsername" type="text" autocomplete="off">
+            </label>
+            <label class="field">
+              <span>密码</span>
+              <input id="dhlPassword" type="password" autocomplete="new-password" placeholder="留空表示保留当前密码">
+            </label>
+            <label class="field">
+              <span>接口环境</span>
+              <select id="dhlEnvironment">
+                <option value="production">Production</option>
+                <option value="test">Test</option>
+              </select>
+            </label>
+          </div>
+          <p class="helper">保存后仅保留在服务器端，普通使用者无法查看密码。</p>
+          <div class="modal-actions">
+            <button id="dhlSaveButton" class="primary" type="button">保存鉴权</button>
+          </div>
+        </div>
+        <div id="dhlModalMessage" class="modal-message" role="status"></div>
+      </div>
+    </section>
+  </div>
+
+  <div id="fopModal" class="modal" hidden>
+    <section class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="fopModalTitle">
+      <header class="modal-head">
+        <div>
+          <h2 id="fopModalTitle">FOP 出库详情</h2>
+          <p>检查 JD 内网连接和 FOP 登录会话。</p>
+        </div>
+        <button class="icon-button" type="button" data-close-modal="fopModal" aria-label="关闭">×</button>
+      </header>
+      <div class="modal-body">
+        <div class="diagnostic-list">
+          <div class="diagnostic-row">
+            <div class="diagnostic-copy">
+              <div class="diagnostic-title">内网连接</div>
+              <div id="networkDetail" class="diagnostic-detail">正在检查…</div>
+            </div>
+            <span id="networkBadge" class="badge waiting">检查中</span>
+          </div>
+          <div class="diagnostic-row">
+            <div class="diagnostic-copy">
+              <div class="diagnostic-title">登录会话</div>
+              <div id="sessionDetail" class="diagnostic-detail">正在检查…</div>
+            </div>
+            <span id="sessionBadge" class="badge waiting">检查中</span>
+          </div>
+        </div>
+        <p class="helper" style="margin-top:12px">点击登录后会弹出 JD 登录页面。请在新窗口内自行扫码或登录；成功后系统会自动获取个人会话并关闭登录窗口。</p>
+        <div class="modal-actions">
+          <button id="fopCheckButton" type="button">重新检查</button>
+          <button id="loginButton" class="primary" type="button" style="display:none">打开个人登录页面</button>
+        </div>
+        <div id="fopModalMessage" class="modal-message" role="status"></div>
+      </div>
+    </section>
+  </div>
+
+  <script src="/xlsx.full.min.js"></script>
+  <script src="/diagnostics.js"></script>
+  <script>
+    const REQUIRED_COLUMNS = ['订单号', '3PL运单号', '商品编码'];
+    const dropZone = document.querySelector('#dropZone');
+    const fileInput = document.querySelector('#fileInput');
+    const selectButton = document.querySelector('#selectButton');
+    const processButton = document.querySelector('#processButton');
+    const exportButton = document.querySelector('#exportButton');
+    const clearButton = document.querySelector('#clearButton');
+    const prealertWarehousePicker = document.querySelector('#prealertWarehousePicker');
+    const prealertWarehouseTrigger = document.querySelector('#prealertWarehouseTrigger');
+    const prealertWarehouseMenu = document.querySelector('#prealertWarehouseMenu');
+    const prealertWarehouseOptions = Array.from(document.querySelectorAll('[data-prealert-warehouse]'));
+    const prealertTemplate = document.querySelector('#prealertTemplate');
+    const warehouseSummary = document.querySelector('#warehouseSummary');
+    const prealertWmsCard = document.querySelector('#prealertWmsCard');
+    const prealertWmsMessage = document.querySelector('#prealertWmsMessage');
+    const prealertWmsBadge = document.querySelector('#prealertWmsBadge');
+    const prealertStartTime = document.querySelector('#prealertStartTime');
+    const prealertEndTime = document.querySelector('#prealertEndTime');
+    const prealertQueryButton = document.querySelector('#prealertQueryButton');
+    const prealertWmsLoginButton = document.querySelector('#prealertWmsLoginButton');
+    const dhlCard = document.querySelector('#dhlCard');
+    const dhlBadge = document.querySelector('#dhlBadge');
+    const dhlMessage = document.querySelector('#dhlMessage');
+    const fopCard = document.querySelector('#fopCard');
+    const loginButton = document.querySelector('#loginButton');
+    const fopBadge = document.querySelector('#fopBadge');
+    const fopMessage = document.querySelector('#fopMessage');
+    const fopCheckButton = document.querySelector('#fopCheckButton');
+    const networkBadge = document.querySelector('#networkBadge');
+    const networkDetail = document.querySelector('#networkDetail');
+    const sessionBadge = document.querySelector('#sessionBadge');
+    const sessionDetail = document.querySelector('#sessionDetail');
+    const fopModalMessage = document.querySelector('#fopModalMessage');
+    const adminAuthView = document.querySelector('#adminAuthView');
+    const dhlConfigView = document.querySelector('#dhlConfigView');
+    const adminModeHint = document.querySelector('#adminModeHint');
+    const adminSetupHint = document.querySelector('#adminSetupHint');
+    const adminUsername = document.querySelector('#adminUsername');
+    const adminPassword = document.querySelector('#adminPassword');
+    const adminLoginButton = document.querySelector('#adminLoginButton');
+    const dhlUsername = document.querySelector('#dhlUsername');
+    const dhlPassword = document.querySelector('#dhlPassword');
+    const dhlEnvironment = document.querySelector('#dhlEnvironment');
+    const dhlSaveButton = document.querySelector('#dhlSaveButton');
+    const dhlModalMessage = document.querySelector('#dhlModalMessage');
+    const statusLine = document.querySelector('#statusLine');
+    const resultsBody = document.querySelector('#resultsBody');
+    const resultSummary = document.querySelector('#resultSummary');
+    const fileInfo = document.querySelector('#fileInfo');
+    const prealertTab = document.querySelector('#prealertTab');
+    const prealert2Tab = document.querySelector('#prealert2Tab');
+    const prealert2View = document.querySelector('#prealert2View');
+    const prealert2Frame = document.querySelector('#prealert2Frame');
+    const wmsTab = document.querySelector('#wmsTab');
+    const cmrTab = document.querySelector('#cmrTab');
+    const cmrView = document.querySelector('#cmrView');
+    const adrTab = document.querySelector('#adrTab');
+    const adrView = document.querySelector('#adrView');
+    const adrFrame = document.querySelector('#adrFrame');
+    const palletTab = document.querySelector('#palletTab');
+    const palletView = document.querySelector('#palletView');
+    const prealertView = document.querySelector('#prealertView');
+    const wmsView = document.querySelector('#wmsView');
+    const wmsWarehousePicker = document.querySelector('#wmsWarehousePicker');
+    const wmsWarehouseTrigger = document.querySelector('#wmsWarehouseTrigger');
+    const wmsWarehouseMenu = document.querySelector('#wmsWarehouseMenu');
+    const wmsWarehouseOptions = Array.from(document.querySelectorAll('[data-warehouse]'));
+    const wmsCarrierPicker = document.querySelector('#wmsCarrierPicker');
+    const wmsCarrierTrigger = document.querySelector('#wmsCarrierTrigger');
+    const wmsCarrierMenu = document.querySelector('#wmsCarrierMenu');
+    const wmsCarrierOptions = Array.from(document.querySelectorAll('[data-carrier]'));
+    const wmsStartTime = document.querySelector('#wmsStartTime');
+    const wmsEndTime = document.querySelector('#wmsEndTime');
+    const wmsQueryButton = document.querySelector('#wmsQueryButton');
+    const wmsLoginButton = document.querySelector('#wmsLoginButton');
+    const wmsCheckButton = document.querySelector('#wmsCheckButton');
+    const wmsSessionBadge = document.querySelector('#wmsSessionBadge');
+    const wmsStatusLine = document.querySelector('#wmsStatusLine');
+    const wmsResultsBody = document.querySelector('#wmsResultsBody');
+    const wmsResultSummary = document.querySelector('#wmsResultSummary');
+    const wmsPrintContext = document.querySelector('#wmsPrintContext');
+    const wmsPrintButton = document.querySelector('#wmsPrintButton');
+    const wmsExportButton = document.querySelector('#wmsExportButton');
+
+    let sourceRows = [];
+    let resultRows = [];
+    let currentFileName = '';
+    let prealertMode = 'new';
+    let prealertBusy = false;
+    const selectedPrealertWarehouses = new Set(['C0020000070']);
+    let fopReady = false;
+    let loginPollTimer = null;
+    let adminConfigured = false;
+    let adminToken = '';
+    let wmsReady = false;
+    let wmsLoginPollTimer = null;
+    let wmsResultRows = [];
+    let wmsLastQuery = null;
+    const selectedWarehouses = new Set(['C0020000070']);
+    const selectedCarriers = new Set();
+
+    function stringValue(value) {
+      if (value === null || value === undefined) return '';
+      return String(value).trim();
+    }
+
+    function fopOrderValue(value) {
+      return stringValue(value).replace(/[-_]\d+$/, '');
+    }
+
+    function uniqueCount(values) {
+      return new Set(values.filter(Boolean)).size;
+    }
+
+    function setStatus(message, isError) {
+      statusLine.textContent = message || '';
+      statusLine.classList.toggle('error', Boolean(isError));
+    }
+
+    function switchView(name) {
+      const prealert2Active = name === 'prealert2';
+      const wmsActive = name === 'wms';
+      const cmrActive = name === 'cmr';
+      const adrActive = name === 'adr';
+      const palletActive = name === 'pallets';
+      prealertView.hidden = prealert2Active || wmsActive || cmrActive || adrActive || palletActive;
+      prealert2View.hidden = !prealert2Active;
+      if (prealert2Active && !prealert2Frame.hasAttribute('src')) prealert2Frame.src = '/prealert2.html';
+      wmsView.hidden = !wmsActive;
+      cmrView.hidden = !cmrActive;
+      adrView.hidden = !adrActive;
+      palletView.hidden = !palletActive;
+      if (adrActive && !adrFrame.hasAttribute('src')) adrFrame.src = '/adr/';
+      for (const [tab, active] of [[prealertTab, name === 'new'], [prealert2Tab, prealert2Active], [wmsTab, wmsActive], [cmrTab, cmrActive], [adrTab, adrActive], [palletTab, palletActive]]) {
+        tab.classList.toggle('active', active);
+        tab.setAttribute('aria-pressed', String(active));
+      }
+      updateButtons();
+      if (wmsActive || name === 'new') checkWmsStatus();
+    }
+
+    function renderPrealertWarehousePicker() {
+      prealertWarehouseTrigger.replaceChildren();
+      if (!selectedPrealertWarehouses.size) {
+        const placeholder = document.createElement('span'); placeholder.className = 'multi-placeholder'; placeholder.textContent = '请选择仓库';
+        prealertWarehouseTrigger.append(placeholder);
+      }
+      for (const code of selectedPrealertWarehouses) {
+        const chip = document.createElement('span'); chip.className = 'multi-chip';
+        const label = document.createElement('span'); label.textContent = code;
+        const remove = document.createElement('span'); remove.className = 'multi-chip-remove'; remove.textContent = '×';
+        remove.tabIndex = 0; remove.setAttribute('role', 'button'); remove.setAttribute('aria-label', '移除仓库 ' + code);
+        const removeCode = function (event) { event.stopPropagation(); selectedPrealertWarehouses.delete(code); renderPrealertWarehousePicker(); };
+        remove.addEventListener('click', removeCode);
+        remove.addEventListener('keydown', function (event) { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); removeCode(event); } });
+        chip.append(label, remove); prealertWarehouseTrigger.append(chip);
+      }
+      for (const option of prealertWarehouseOptions) {
+        const selected = selectedPrealertWarehouses.has(option.dataset.prealertWarehouse);
+        option.classList.toggle('selected', selected); option.setAttribute('aria-selected', String(selected));
+        option.querySelector('span').textContent = selected ? '✓' : '';
+      }
+    }
+
+    function updatePrealertTemplate() {
+      prealertMode = prealertTemplate.value;
+      const legacy = prealertMode === 'legacy';
+      prealertView.classList.toggle('legacy', legacy);
+      document.querySelector('#prealertExportTitle').textContent = legacy ? '导出基础表' : '导出承运商模板';
+      document.querySelector('#prealertExportHint').textContent = legacy ? '生成 8 列基础数据 Excel' : '生成含危险品申报字段的 13 列 Excel';
+      resultRows = [];
+      if (sourceRows.length) renderResults(previewRows(sourceRows), true);
+      else renderEmpty('查询打包结果后开始生成');
+      setStatus(sourceRows.length ? '已切换模板，请点击开始生成。' : '');
+      updateButtons();
+    }
+
+    function toWmsTime(value) {
+      const normalized = stringValue(value).replace('T', ' ');
+      return /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(normalized) ? normalized + ':00' : normalized;
+    }
+
+    function renderWarehousePicker() {
+      wmsWarehouseTrigger.replaceChildren();
+      if (!selectedWarehouses.size) {
+        const placeholder = document.createElement('span');
+        placeholder.className = 'multi-placeholder'; placeholder.textContent = '请选择仓库';
+        wmsWarehouseTrigger.append(placeholder);
+      } else {
+        for (const code of selectedWarehouses) {
+          const chip = document.createElement('span'); chip.className = 'multi-chip';
+          const label = document.createElement('span'); label.textContent = code;
+          const remove = document.createElement('span');
+          remove.className = 'multi-chip-remove'; remove.textContent = '×'; remove.tabIndex = 0; remove.setAttribute('role', 'button');
+          remove.setAttribute('aria-label', '移除仓库 ' + code);
+          remove.addEventListener('click', function (event) {
+            event.stopPropagation(); selectedWarehouses.delete(code); renderWarehousePicker();
+          });
+          remove.addEventListener('keydown', function (event) {
+            if (event.key !== 'Enter' && event.key !== ' ') return;
+            event.preventDefault(); event.stopPropagation(); selectedWarehouses.delete(code); renderWarehousePicker();
+          });
+          chip.append(label, remove); wmsWarehouseTrigger.append(chip);
+        }
+      }
+      for (const option of wmsWarehouseOptions) {
+        const selected = selectedWarehouses.has(option.dataset.warehouse);
+        option.classList.toggle('selected', selected);
+        option.setAttribute('aria-selected', String(selected));
+        option.querySelector('span').textContent = selected ? '✓' : '';
+      }
+    }
+
+    function toggleWarehouseMenu(forceOpen) {
+      const open = forceOpen === undefined ? wmsWarehouseMenu.hidden : forceOpen;
+      wmsWarehouseMenu.hidden = !open;
+      wmsWarehouseTrigger.setAttribute('aria-expanded', String(open));
+    }
+
+    function renderCarrierPicker() {
+      wmsCarrierTrigger.replaceChildren();
+      if (!selectedCarriers.size) {
+        const placeholder = document.createElement('span');
+        placeholder.className = 'multi-placeholder'; placeholder.textContent = '全部承运商';
+        wmsCarrierTrigger.append(placeholder);
+      } else {
+        for (const carrier of selectedCarriers) {
+          const chip = document.createElement('span'); chip.className = 'multi-chip';
+          const label = document.createElement('span'); label.textContent = carrier;
+          const remove = document.createElement('span');
+          remove.className = 'multi-chip-remove'; remove.textContent = '×'; remove.tabIndex = 0; remove.setAttribute('role', 'button');
+          remove.setAttribute('aria-label', '移除承运商 ' + carrier);
+          remove.addEventListener('click', function (event) {
+            event.stopPropagation(); selectedCarriers.delete(carrier); renderCarrierPicker();
+          });
+          remove.addEventListener('keydown', function (event) {
+            if (event.key !== 'Enter' && event.key !== ' ') return;
+            event.preventDefault(); event.stopPropagation(); selectedCarriers.delete(carrier); renderCarrierPicker();
+          });
+          chip.append(label, remove); wmsCarrierTrigger.append(chip);
+        }
+      }
+      for (const option of wmsCarrierOptions) {
+        const selected = selectedCarriers.has(option.dataset.carrier);
+        option.classList.toggle('selected', selected);
+        option.setAttribute('aria-selected', String(selected));
+        option.querySelector('span').textContent = selected ? '✓' : '';
+      }
+    }
+
+    function toggleCarrierMenu(forceOpen) {
+      const open = forceOpen === undefined ? wmsCarrierMenu.hidden : forceOpen;
+      wmsCarrierMenu.hidden = !open;
+      wmsCarrierTrigger.setAttribute('aria-expanded', String(open));
+    }
+
+    function setWmsStatus(message, isError) {
+      wmsStatusLine.textContent = message || '';
+      wmsStatusLine.classList.toggle('error', Boolean(isError));
+    }
+
+    function renderWmsResults(rows) {
+      wmsResultRows = rows.slice();
+      wmsResultsBody.replaceChildren();
+      if (!rows.length) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.className = 'empty'; td.colSpan = 4; td.textContent = '没有查询到数据';
+        tr.append(td); wmsResultsBody.append(tr);
+      } else {
+        for (const item of rows) {
+          const tr = document.createElement('tr');
+          addCell(tr, item.soNumber, 'mono');
+          addCell(tr, item.shipNo, 'mono');
+          addCell(tr, item.carrierName);
+          addCell(tr, item.containerNo, 'mono');
+          wmsResultsBody.append(tr);
+        }
+      }
+      wmsResultSummary.textContent = '· ' + rows.length + ' 行';
+      wmsPrintButton.disabled = rows.length === 0;
+      wmsExportButton.disabled = rows.length === 0;
+    }
+
+    function wmsTimestamp() {
+      const now = new Date();
+      return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0'), '_', String(now.getHours()).padStart(2, '0'), String(now.getMinutes()).padStart(2, '0')].join('');
+    }
+
+    function printWmsResults() {
+      if (!wmsResultRows.length) return;
+      const query = wmsLastQuery || {};
+      wmsPrintContext.textContent = '仓库：' + (query.warehouseCodes || []).join('、')
+        + '　承运商：' + ((query.carrierNames || []).length ? query.carrierNames.join('、') : '全部')
+        + '　交接时间：' + (query.startTime || '') + ' 至 ' + (query.endTime || '');
+      document.body.classList.add('printing-wms');
+      const cleanup = function () { document.body.classList.remove('printing-wms'); };
+      window.addEventListener('afterprint', cleanup, { once: true });
+      window.print();
+      setTimeout(cleanup, 1000);
+    }
+
+    function exportWmsWorkbook() {
+      if (!wmsResultRows.length) return;
+      const data = [['SO 单号', 'ship_no', '承运商名称', '交接容器号']].concat(wmsResultRows.map(function (row) {
+        return [stringValue(row.soNumber), stringValue(row.shipNo), stringValue(row.carrierName), stringValue(row.containerNo)];
+      }));
+      const worksheet = XLSX.utils.aoa_to_sheet(data);
+      worksheet['!autofilter'] = { ref: 'A1:D' + data.length };
+      worksheet['!cols'] = [{ wch: 24 }, { wch: 24 }, { wch: 42 }, { wch: 24 }];
+      Object.keys(worksheet).forEach(function (reference) {
+        if (reference.charAt(0) !== '!') worksheet[reference].z = '@';
+      });
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, 'iWMS交接查询');
+      XLSX.writeFile(workbook, 'iWMS_交接查询_' + wmsTimestamp() + '.xlsx', { compression: true });
+      setWmsStatus('Excel 已导出，共 ' + wmsResultRows.length + ' 行。');
+    }
+
+    async function checkWmsStatus() {
+      try {
+        wmsSessionBadge.className = 'badge waiting';
+        wmsSessionBadge.textContent = '检查中';
+        const response = await fetch('/api/wms/status', { cache: 'no-store' });
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || '检查失败');
+        const networkReady = Boolean(payload.network && payload.network.connected);
+        wmsReady = networkReady && Boolean(payload.ready);
+        wmsSessionBadge.className = 'badge ' + (wmsReady ? 'ready' : (payload.status === 'waiting_login' ? 'waiting' : 'error'));
+        wmsSessionBadge.textContent = wmsReady ? '已登录' : (networkReady ? (payload.status === 'waiting_login' ? '等待登录' : '未登录') : '内网未连接');
+        prealertWmsBadge.className = wmsSessionBadge.className;
+        prealertWmsBadge.textContent = wmsSessionBadge.textContent;
+        prealertWmsMessage.textContent = wmsReady ? '个人会话有效' : (networkReady ? '需要登录 iWMS' : '内网未连接');
+        wmsLoginButton.style.display = networkReady && !payload.ready ? '' : 'none';
+        wmsLoginButton.disabled = payload.status === 'waiting_login';
+        wmsQueryButton.disabled = !wmsReady;
+        prealertQueryButton.disabled = !wmsReady || prealertBusy;
+        prealertWmsLoginButton.style.display = wmsReady ? 'none' : '';
+        prealertWmsLoginButton.disabled = payload.status === 'waiting_login';
+        setWmsStatus(!networkReady ? payload.network.message : (payload.error || payload.message));
+        if (wmsReady && wmsLoginPollTimer) {
+          clearInterval(wmsLoginPollTimer); wmsLoginPollTimer = null;
+        }
+      } catch (error) {
+        wmsReady = false;
+        wmsSessionBadge.className = 'badge error'; wmsSessionBadge.textContent = '检查失败';
+        prealertWmsBadge.className = 'badge error'; prealertWmsBadge.textContent = '检查失败';
+        prealertWmsMessage.textContent = error.message || '无法检查 iWMS 状态。';
+        wmsQueryButton.disabled = true;
+        prealertQueryButton.disabled = true;
+        setWmsStatus(error.message || '无法检查 iWMS 状态。', true);
+      }
+    }
+
+    async function startWmsLogin() {
+      wmsLoginButton.disabled = true;
+      setWmsStatus('正在打开 iWMS 个人登录页面…');
+      try {
+        const response = await fetch('/api/wms/login', { method: 'POST' });
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || '登录页面打开失败');
+        await checkWmsStatus();
+        if (wmsLoginPollTimer) clearInterval(wmsLoginPollTimer);
+        wmsLoginPollTimer = setInterval(checkWmsStatus, 2000);
+      } catch (error) {
+        setWmsStatus(error.message || 'iWMS 登录页面打开失败。', true);
+        wmsLoginButton.disabled = false;
+      }
+    }
+
+    async function queryWms() {
+      const warehouseCodes = Array.from(selectedWarehouses);
+      const carrierNames = Array.from(selectedCarriers);
+      const startTime = toWmsTime(wmsStartTime.value);
+      const endTime = toWmsTime(wmsEndTime.value);
+      if (!warehouseCodes.length) return setWmsStatus('请至少选择一个仓库。', true);
+      if (!startTime || !endTime) return setWmsStatus('请选择完整的开始和完成时间。', true);
+      wmsQueryButton.disabled = true;
+      setWmsStatus('正在分别查询 ' + warehouseCodes.length + ' 个仓库并合并全部分页…');
+      try {
+        const response = await toolboxDiagnostics.request('/api/wms/query', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ warehouseCodes, startTime, endTime }),
+        }, 'wms');
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || '查询失败');
+        const allResults = payload.results || [];
+        const filteredResults = carrierNames.length
+          ? allResults.filter(function (row) { return carrierNames.includes(stringValue(row.carrierName)); })
+          : allResults;
+        wmsLastQuery = { warehouseCodes: payload.warehouseCodes || warehouseCodes, carrierNames, startTime, endTime };
+        renderWmsResults(filteredResults);
+        const carrierSummary = carrierNames.length ? '；承运商：' + carrierNames.join('、') : '；全部承运商';
+        const countSummary = carrierNames.length ? filteredResults.length + '/' + allResults.length + ' 行' : allResults.length + ' 行';
+        setWmsStatus('查询完成：' + payload.warehouseCodes.join('、') + carrierSummary + '，共 ' + countSummary + '。');
+      } catch (error) {
+        setWmsStatus(error.message || 'iWMS 查询失败。', true);
+        if (/登录|401|失效/.test(error.message || '')) await checkWmsStatus();
+      }
+      wmsQueryButton.disabled = !wmsReady;
+    }
+
+    function setModalMessage(element, message, isError) {
+      element.textContent = message || '';
+      element.classList.toggle('error', Boolean(isError));
+    }
+
+    function openModal(id) {
+      document.querySelector('#' + id).hidden = false;
+      document.body.classList.add('modal-open');
+    }
+
+    function closeModal(id) {
+      document.querySelector('#' + id).hidden = true;
+      if (!document.querySelector('.modal:not([hidden])')) document.body.classList.remove('modal-open');
+    }
+
+    function showAdminAuth() {
+      adminAuthView.hidden = false;
+      dhlConfigView.hidden = true;
+      adminPassword.value = '';
+      adminModeHint.textContent = adminConfigured ? '管理员验证' : '首次设置管理员账号';
+      adminSetupHint.textContent = adminConfigured
+        ? '验证成功后可以修改 DHL 鉴权信息。'
+        : '首次设置只能在部署服务器本机完成；账号至少 3 位，密码至少 8 位。';
+      adminLoginButton.textContent = adminConfigured ? '验证并继续' : '创建管理员并继续';
+    }
+
+    function showDhlConfig(dhl) {
+      adminAuthView.hidden = true;
+      dhlConfigView.hidden = false;
+      dhlUsername.value = dhl && dhl.username ? dhl.username : '';
+      dhlPassword.value = '';
+      dhlEnvironment.value = dhl && dhl.environment === 'test' ? 'test' : 'production';
+    }
+
+    async function checkAppStatus() {
+      try {
+        const response = await fetch('/api/app/status', { cache: 'no-store' });
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || '状态检查失败');
+        if (payload.version) {
+          const versionLabel = document.querySelector('#appVersion');
+          versionLabel.textContent = 'v' + payload.version.replace(/(?:\.0)+$/, '');
+          versionLabel.hidden = false;
+        }
+        adminConfigured = Boolean(payload.adminConfigured);
+        const connected = Boolean(payload.dhl && payload.dhl.connected);
+        dhlBadge.className = 'badge ' + (connected ? 'ready' : 'error');
+        dhlBadge.textContent = connected ? '已连接' : '未配置';
+        dhlMessage.textContent = connected
+          ? '服务端鉴权已配置 · ' + (payload.dhl.environment === 'test' ? 'Test' : 'Production')
+          : '请由管理员配置 DHL Basic Auth';
+        return payload;
+      } catch {
+        dhlBadge.className = 'badge error';
+        dhlBadge.textContent = '连接失败';
+        dhlMessage.textContent = '无法读取服务端鉴权状态';
+        return null;
+      }
+    }
+
+    function updateButtons() {
+      processButton.disabled = prealertBusy || sourceRows.length === 0 || !fopReady;
+      exportButton.disabled = prealertBusy || resultRows.length === 0;
+      clearButton.disabled = prealertBusy || (sourceRows.length === 0 && resultRows.length === 0);
+      selectButton.disabled = prealertBusy;
+      prealertQueryButton.disabled = prealertBusy || !wmsReady;
+      prealertTemplate.disabled = prealertBusy;
+    }
+
+    function renderEmpty(message) {
+      resultsBody.replaceChildren();
+      const row = document.createElement('tr');
+      const cell = document.createElement('td');
+      cell.className = 'empty';
+      cell.colSpan = prealertMode === 'legacy' ? 10 : 24;
+      cell.textContent = message;
+      row.append(cell);
+      resultsBody.append(row);
+      resultSummary.textContent = '';
+    }
+
+    function addCell(row, value, className) {
+      const cell = document.createElement('td');
+      cell.textContent = value === null || value === undefined || value === '' ? '—' : String(value);
+      if (className) cell.className = className;
+      row.append(cell);
+    }
+
+    function flagText(value) {
+      if (value === 1 || value === '1' || value === true) return '是';
+      if (value === 0 || value === '0' || value === false) return '否';
+      return '';
+    }
+
+    function valueWithUnit(value, unit) {
+      if (value === null || value === undefined || value === '') return '';
+      return String(value) + (unit ? ' ' + unit : '');
+    }
+
+    function preAlertProperShippingName(row) {
+      return stringValue(row.properShippingName);
+    }
+
+    function preAlertTransportCategory(row) {
+      const unCode = stringValue(row.dangerousCode).toUpperCase();
+      return unCode === 'UN3480' || unCode === 'UN3481' ? '2' : '';
+    }
+
+    function preAlertPoints(row) {
+      const weight = Number(row.batteryNetWeight);
+      if (preAlertTransportCategory(row) !== '2' || !Number.isFinite(weight)) return '';
+      return String(Math.round(weight * 3 * 1000) / 1000);
+    }
+
+    function renderResults(rows, preview) {
+      resultsBody.replaceChildren();
+      if (!rows.length) {
+        renderEmpty('没有可展示的数据');
+        return;
+      }
+      for (const item of rows) {
+        const row = document.createElement('tr');
+        addCell(row, item.warehouseCode, 'mono');
+        addCell(row, item.masterTrackingNumber, 'mono');
+        addCell(row, item.childTrackingNumber, 'mono');
+        addCell(row, item.country, 'mono');
+        addCell(row, item.postalCode, 'mono');
+        addCell(row, item.skuCode, 'mono');
+        addCell(row, item.skuName);
+        addCell(row, item.merchantSku, 'mono');
+        addCell(row, item.quantity, 'mono');
+        addCell(row, item.barcode, 'mono');
+        addCell(row, item.brand);
+        addCell(row, flagText(item.electricFlag));
+        addCell(row, flagText(item.dangerProductFlag));
+        addCell(row, item.dangerousCode, 'mono');
+        addCell(row, valueWithUnit(item.batteryNetWeight, item.weightUnit), 'mono');
+        addCell(row, valueWithUnit(item.batteryCapacity, item.batteryCapacityUnit), 'mono');
+        addCell(row, valueWithUnit(item.grossWeight, item.weightUnit), 'mono');
+        addCell(row, item.properShippingName);
+        addCell(row, item.mainDangerClass, 'mono');
+        addCell(row, item.subDangerClass, 'mono');
+        addCell(row, flagText(item.exemptFlag));
+        addCell(row, item.adrScore, 'mono');
+        addCell(row, item.outboundPackagingType);
+        if (preview) addCell(row, '待查询');
+        else addCell(row, item.ok ? '已完成' : (item.error || '未完成'), item.ok ? 'ok-text' : 'error-text');
+        resultsBody.append(row);
+      }
+      if (preview) resultSummary.textContent = '· 已解析 ' + rows.length + ' 行';
+      else resultSummary.textContent = '· ' + rows.filter(function (item) { return item.ok; }).length + '/' + rows.length + ' 行完成';
+    }
+
+    function previewRows(rows) {
+      return rows.map(function (item) {
+        return {
+          warehouseCode: item.warehouseCode,
+          masterTrackingNumber: '',
+          childTrackingNumber: item.childTrackingNumber,
+          country: '',
+          postalCode: '',
+          skuCode: item.skuCode,
+          skuName: item.skuName,
+          merchantSku: item.merchantSku,
+          quantity: item.quantity,
+          barcode: '',
+          brand: '',
+          electricFlag: null,
+          dangerProductFlag: null,
+          dangerousCode: '',
+          batteryNetWeight: null,
+          batteryCapacity: null,
+          batteryCapacityUnit: '',
+          grossWeight: null,
+          weightUnit: '',
+          properShippingName: '',
+          mainDangerClass: '',
+          subDangerClass: '',
+          exemptFlag: null,
+          adrScore: null,
+          outboundPackagingType: '',
+        };
+      });
+    }
+
+    async function parseWorkbook(file) {
+      if (!window.XLSX) throw new Error('Excel 解析组件加载失败。');
+      const buffer = await file.arrayBuffer();
+      const workbook = XLSX.read(buffer, { type: 'array', raw: false, cellDates: false });
+      const sheetName = workbook.SheetNames[0];
+      if (!sheetName) throw new Error('Excel 中没有工作表。');
+      const rawRows = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { defval: '', raw: false });
+      if (!rawRows.length) throw new Error('第一张工作表没有数据。');
+      const headers = Object.keys(rawRows[0]).map(function (header) { return stringValue(header); });
+      const missing = REQUIRED_COLUMNS.filter(function (column) { return !headers.includes(column); });
+      if (missing.length) throw new Error('缺少必需列：' + missing.join('、'));
+
+      const rows = rawRows.map(function (row) {
+        return {
+          orderNumber: stringValue(row['订单号']),
+          childTrackingNumber: stringValue(row['3PL运单号']),
+          skuCode: stringValue(row['商品编码']),
+          skuName: stringValue(row['商品名称']),
+          merchantSku: stringValue(row['商家SKU']),
+          quantity: stringValue(row['实际打包件数']),
+        };
+      }).filter(function (row) { return /^JD0/i.test(row.childTrackingNumber); });
+
+      if (!rows.length) throw new Error('“3PL运单号”列中没有 JD0 开头的 DHL 子单号。');
+      if (rows.length > 500) throw new Error('单次最多处理 500 行，请拆分文件。');
+      return rows;
+    }
+
+    function renderFileInfo() {
+      fileInfo.classList.toggle('visible', sourceRows.length > 0);
+      document.querySelector('#fileName').textContent = currentFileName;
+      document.querySelector('#rowCount').textContent = sourceRows.length;
+      document.querySelector('#childCount').textContent = uniqueCount(sourceRows.map(row => row.childTrackingNumber));
+      document.querySelector('#orderCount').textContent = uniqueCount(sourceRows.map(row => fopOrderValue(row.orderNumber)));
+      document.querySelector('#skuCount').textContent = uniqueCount(sourceRows.map(row => row.skuCode));
+    }
+
+    async function handleFile(file) {
+      if (!file || prealertBusy) return;
+      const name = file.name.toLowerCase();
+      if (!name.endsWith('.xlsx') && !name.endsWith('.xls')) {
+        setStatus('请选择 .xlsx 或 .xls 文件。', true);
+        return;
+      }
+      setStatus('正在解析 Excel…');
+      prealertBusy = true;
+      updateButtons();
+      try {
+        sourceRows = await parseWorkbook(file);
+        resultRows = [];
+        currentFileName = file.name;
+        renderFileInfo();
+        renderResults(previewRows(sourceRows), true);
+        setStatus('文件解析完成。' + (fopReady ? '可以开始生成。' : '请先扫码登录 FOP。'));
+      } catch (error) {
+        sourceRows = [];
+        resultRows = [];
+        currentFileName = '';
+        fileInfo.classList.remove('visible');
+        renderEmpty('上传 Excel 后开始生成');
+        setStatus(error.message || 'Excel 解析失败。', true);
+      }
+      prealertBusy = false;
+      updateButtons();
+    }
+
+    async function queryPackingForPrealert() {
+      if (prealertBusy) return;
+      const warehouseCodes = Array.from(selectedPrealertWarehouses);
+      const startTime = toWmsTime(prealertStartTime.value);
+      const endTime = toWmsTime(prealertEndTime.value);
+      if (!warehouseCodes.length) return setStatus('请至少选择一个仓库。', true);
+      if (!startTime || !endTime) return setStatus('请填写完整的打包时间范围。', true);
+      prealertBusy = true;
+      sourceRows = [];
+      resultRows = [];
+      currentFileName = '';
+      warehouseSummary.textContent = '';
+      renderFileInfo();
+      renderEmpty('正在查询 iWMS 打包明细…');
+      updateButtons();
+      setStatus('正在分别查询 ' + warehouseCodes.length + ' 个仓库及全部分页…');
+      try {
+        const response = await toolboxDiagnostics.request('/api/wms/packing/prealert', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ warehouseCodes, startTime, endTime }),
+        }, 'prealert');
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || '打包查询失败');
+        if (!Array.isArray(payload.rows)) throw new Error('iWMS 未返回可核对的打包行。');
+        sourceRows = payload.rows;
+        currentFileName = warehouseCodes.join('、') + ' · ' + startTime + ' 至 ' + endTime;
+        warehouseSummary.textContent = (payload.warehouses || []).map(function (item) {
+          return item.warehouseCode + '：' + item.total + ' 行，DHL ' + item.dhl + ' 行';
+        }).join('；');
+        if (payload.duplicateCount) throw new Error('跨仓发现 ' + payload.duplicateCount + ' 组相同包裹商品记录，请核对仓库来源后缩小查询范围。');
+        renderFileInfo();
+        if (sourceRows.length) renderResults(previewRows(sourceRows), true);
+        else renderEmpty('时间范围内没有 JD0 开头的 DHL 打包明细');
+        setStatus('iWMS 共 ' + payload.total + ' 行，筛得 DHL ' + sourceRows.length + ' 行，排除其他运单 ' + payload.skipped + ' 行。'
+          + (sourceRows.length ? (fopReady ? '可以开始生成。' : '请先登录 FOP。') : ''));
+      } catch (error) {
+        sourceRows = []; resultRows = []; renderFileInfo();
+        renderEmpty('打包查询未完成');
+        setStatus(error.message || '打包查询失败。', true);
+        if (/登录|401|失效/.test(error.message || '')) await checkWmsStatus();
+      }
+      prealertBusy = false;
+      updateButtons();
+    }
+
+    async function checkFopStatus() {
+      try {
+        networkBadge.className = 'badge waiting';
+        networkBadge.textContent = '检查中';
+        sessionBadge.className = 'badge waiting';
+        sessionBadge.textContent = '检查中';
+        const response = await fetch('/api/fop/diagnostics', { cache: 'no-store' });
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || '检查失败');
+        const network = payload.network || {};
+        const session = payload.session || {};
+        const networkReady = Boolean(network.connected);
+        fopReady = networkReady && Boolean(session.ready);
+
+        networkBadge.className = 'badge ' + (networkReady ? 'ready' : 'error');
+        networkBadge.textContent = networkReady ? '已连接' : '未连接';
+        networkDetail.textContent = network.message || (networkReady ? 'JD 内网可访问' : '请连接 JD 内网或 VPN');
+
+        sessionBadge.className = 'badge ' + (session.ready ? 'ready' : (session.status === 'waiting_login' ? 'waiting' : 'error'));
+        sessionBadge.textContent = session.ready ? '已登录' : (session.status === 'waiting_login' ? '等待登录' : '未登录');
+        sessionDetail.textContent = session.ready
+          ? '会话有效 · ' + (session.tenantCode || '')
+          : (session.error || session.message || '需要扫码登录');
+
+        fopBadge.className = 'badge ' + (fopReady ? 'ready' : (session.status === 'waiting_login' ? 'waiting' : 'error'));
+        fopBadge.textContent = fopReady ? '已登录' : (networkReady ? (session.status === 'waiting_login' ? '等待登录' : '未登录') : '内网未连接');
+        fopMessage.textContent = !networkReady
+          ? networkDetail.textContent
+          : (session.ready ? sessionDetail.textContent : '内网已连接 · ' + sessionDetail.textContent);
+        loginButton.style.display = networkReady && !session.ready ? '' : 'none';
+        loginButton.disabled = session.status === 'waiting_login';
+        if (session.ready && loginPollTimer) {
+          clearInterval(loginPollTimer);
+          loginPollTimer = null;
+          setModalMessage(fopModalMessage, '登录成功，FOP 会话已获取。');
+          setStatus(sourceRows.length ? 'FOP 登录成功，可以开始生成。' : 'FOP 登录成功。');
+        }
+      } catch {
+        fopReady = false;
+        fopBadge.className = 'badge error';
+        fopBadge.textContent = '连接失败';
+        fopMessage.textContent = '无法检查内网或 FOP 会话';
+        networkBadge.className = 'badge error';
+        networkBadge.textContent = '检查失败';
+        networkDetail.textContent = '无法访问诊断接口';
+        sessionBadge.className = 'badge error';
+        sessionBadge.textContent = '未知';
+        sessionDetail.textContent = '请稍后重新检查';
+        loginButton.style.display = 'none';
+      }
+      updateButtons();
+    }
+
+    async function submitAdminAuth() {
+      const username = adminUsername.value.trim();
+      const password = adminPassword.value;
+      if (!username || !password) {
+        setModalMessage(dhlModalMessage, '请输入管理员账号和密码。', true);
+        return;
+      }
+      adminLoginButton.disabled = true;
+      setModalMessage(dhlModalMessage, adminConfigured ? '正在验证…' : '正在创建管理员…');
+      try {
+        const response = await fetch(adminConfigured ? '/api/admin/login' : '/api/admin/setup', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: username, password: password }),
+        });
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || '管理员验证失败。');
+        adminToken = payload.token || '';
+        adminConfigured = true;
+        showDhlConfig(payload.dhl || {});
+        setModalMessage(dhlModalMessage, '管理员验证成功。');
+        await checkAppStatus();
+      } catch (error) {
+        setModalMessage(dhlModalMessage, error.message || '管理员验证失败。', true);
+      } finally {
+        adminLoginButton.disabled = false;
+      }
+    }
+
+    async function saveDhlAuth() {
+      if (!adminToken) {
+        showAdminAuth();
+        setModalMessage(dhlModalMessage, '管理员登录已失效，请重新验证。', true);
+        return;
+      }
+      dhlSaveButton.disabled = true;
+      setModalMessage(dhlModalMessage, '正在保存…');
+      try {
+        const response = await fetch('/api/admin/dhl', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Admin-Token': adminToken,
+          },
+          body: JSON.stringify({
+            username: dhlUsername.value.trim(),
+            password: dhlPassword.value,
+            environment: dhlEnvironment.value,
+          }),
+        });
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || '保存失败。');
+        showDhlConfig(payload.dhl || {});
+        setModalMessage(dhlModalMessage, payload.message || 'DHL 鉴权已保存。');
+        await checkAppStatus();
+      } catch (error) {
+        if (/过期/.test(error.message || '')) adminToken = '';
+        setModalMessage(dhlModalMessage, error.message || '保存失败。', true);
+      } finally {
+        dhlSaveButton.disabled = false;
+      }
+    }
+
+    async function startLogin() {
+      loginButton.disabled = true;
+      setModalMessage(fopModalMessage, '正在打开 JD 登录页面…');
+      setStatus('正在打开 FOP 个人登录页面…');
+      try {
+        const response = await fetch('/api/fop/login', { method: 'POST' });
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || '登录页面打开失败');
+        await checkFopStatus();
+        setModalMessage(fopModalMessage, payload.status === 'ready'
+          ? 'FOP 会话已连接。'
+          : 'JD 登录窗口已打开，请在窗口内自行扫码或登录。');
+        if (loginPollTimer) clearInterval(loginPollTimer);
+        loginPollTimer = setInterval(checkFopStatus, 2000);
+      } catch (error) {
+        setModalMessage(fopModalMessage, error.message || 'FOP 登录页面打开失败。', true);
+        setStatus('FOP 登录页面打开失败。', true);
+        loginButton.disabled = false;
+      }
+    }
+
+    async function processFile() {
+      if (!sourceRows.length || prealertBusy) return;
+      if (!fopReady) {
+        setStatus('请先登录 FOP。', true);
+        return;
+      }
+      prealertBusy = true;
+      updateButtons();
+      const uniqueChildCount = uniqueCount(sourceRows.map(function (row) { return row.childTrackingNumber; }));
+      const uniqueOrderCount = uniqueCount(sourceRows.map(function (row) { return fopOrderValue(row.orderNumber); }));
+      const uniqueSkuCount = prealertMode === 'legacy' ? 0 : uniqueCount(sourceRows.map(row => row.skuCode));
+      const estimatedSeconds = Math.ceil((uniqueOrderCount * 2 + uniqueSkuCount * 2) * 0.7);
+      const goodsStatus = prealertMode === 'legacy' ? '' : '、' + uniqueSkuCount + ' 个商品';
+      setStatus('正在查询 ' + uniqueChildCount + ' 个 DHL 子单号、' + uniqueOrderCount + ' 个订单' + goodsStatus + '。FOP 已限速，预计至少约 ' + estimatedSeconds + ' 秒，请保持页面打开…');
+      try {
+        const chunks = Math.ceil(sourceRows.length / 500);
+        const allResults = [];
+        let succeeded = 0;
+        let authRequired = false;
+        for (let chunk = 0; chunk < chunks; chunk += 1) {
+          setStatus('正在生成第 ' + (chunk + 1) + '/' + chunks + ' 批，每批最多 500 行…');
+          const response = await toolboxDiagnostics.request('/api/process', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ rows: sourceRows.slice(chunk * 500, (chunk + 1) * 500), mode: prealertMode }),
+          }, prealertMode === 'legacy' ? 'legacy' : 'prealert');
+          const payload = await response.json();
+          if (!response.ok) throw new Error(payload.error || '第 ' + (chunk + 1) + ' 批生成失败（HTTP ' + response.status + '）');
+          if (prealertMode === 'legacy' && payload.mode !== 'legacy') throw new Error('请重启本地工具，使旧版查询流程生效。');
+          if (!Array.isArray(payload.results) || payload.results.length !== Math.min(500, sourceRows.length - chunk * 500)) throw new Error('生成结果行数无法核对。');
+          allResults.push(...payload.results);
+          succeeded += payload.succeeded;
+          authRequired ||= Boolean(payload.authRequired);
+        }
+        resultRows = allResults;
+        renderResults(resultRows, false);
+        setStatus('生成完成：' + succeeded + '/' + resultRows.length + ' 行信息完整。' + (authRequired ? ' FOP 会话已失效，请重新登录后重试。' : ''), succeeded !== resultRows.length);
+        if (authRequired) await checkFopStatus();
+      } catch (error) {
+        resultRows = [];
+        renderResults(previewRows(sourceRows), true);
+        setStatus(error.message || '生成失败，请稍后重试。', true);
+      }
+      prealertBusy = false;
+      updateButtons();
+    }
+
+    function exportWorkbook() {
+      if (!resultRows.length) return;
+      const legacy = prealertMode === 'legacy';
+      const headers = legacy
+        ? ['DHL主单号', '子单号（Piece ID）', '目的国家代码', '目的邮编', '商品编码', '商品名称', '商家SKU', '数量']
+        : ['AWB number (waybill)', 'Piece ID number', 'Destination country code', 'Destination ZIP code', 'UN Nr', 'Proper shipping name', 'class', 'Packing group', 'Tunnel Code', 'Number and type of packing items', 'Net weight of battery (kg)', 'Transport categorie', 'Points'];
+      const data = [headers].concat(resultRows.map(function (row) {
+        const tracking = [
+          stringValue(row.masterTrackingNumber),
+          stringValue(row.childTrackingNumber),
+          stringValue(row.country),
+          stringValue(row.postalCode),
+        ];
+        if (legacy) return tracking.concat([row.skuCode, row.skuName, row.merchantSku, row.quantity].map(stringValue));
+        return tracking.concat([
+          stringValue(row.dangerousCode),
+          preAlertProperShippingName(row),
+          stringValue(row.mainDangerClass),
+          'N/A',
+          'E',
+          '1 fibreboard box',
+          stringValue(row.batteryNetWeight),
+          preAlertTransportCategory(row),
+          preAlertPoints(row),
+        ]);
+      }));
+      const worksheet = XLSX.utils.aoa_to_sheet(data);
+      worksheet['!autofilter'] = { ref: worksheet['!ref'] };
+      worksheet['!cols'] = legacy ? [16, 27, 14, 14, 18, 44, 20, 10].map(wch => ({ wch })) : [
+        { wch: 22 }, { wch: 27 }, { wch: 24 }, { wch: 22 },
+        { wch: 12 }, { wch: 42 }, { wch: 10 }, { wch: 16 },
+        { wch: 14 }, { wch: 34 }, { wch: 28 }, { wch: 22 }, { wch: 12 },
+      ];
+      Object.keys(worksheet).forEach(function (reference) {
+        if (reference.charAt(0) === '!') return;
+        worksheet[reference].z = '@';
+      });
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, legacy ? '基础数据' : 'Pre-Alert');
+      const now = new Date();
+      const stamp = [
+        now.getFullYear(),
+        String(now.getMonth() + 1).padStart(2, '0'),
+        String(now.getDate()).padStart(2, '0'),
+        '_',
+        String(now.getHours()).padStart(2, '0'),
+        String(now.getMinutes()).padStart(2, '0'),
+      ].join('');
+      XLSX.writeFile(workbook, (legacy ? 'DHL_PreAlert_BasicData_' : 'DHL_PreAlert_') + stamp + '.xlsx', { compression: true });
+      setStatus('Excel 已导出。');
+    }
+
+    selectButton.addEventListener('click', function () { fileInput.click(); });
+    prealertQueryButton.addEventListener('click', queryPackingForPrealert);
+    prealertWmsLoginButton.addEventListener('click', function () {
+      setStatus('正在打开个人 iWMS 登录窗口…');
+      startWmsLogin();
+    });
+    prealertTab.addEventListener('click', function () { switchView('new'); });
+    prealert2Tab.addEventListener('click', function () { switchView('prealert2'); });
+    wmsTab.addEventListener('click', function () { switchView('wms'); });
+    cmrTab.addEventListener('click', function () { switchView('cmr'); });
+    adrTab.addEventListener('click', function () { switchView('adr'); });
+    palletTab.addEventListener('click', function () { switchView('pallets'); });
+    document.querySelector('#cmrLogin').addEventListener('click', function () { fopCard.click(); });
+    document.querySelector('#palletLogin').addEventListener('click', function () { fopCard.click(); });
+    wmsLoginButton.addEventListener('click', startWmsLogin);
+    wmsCheckButton.addEventListener('click', checkWmsStatus);
+    wmsQueryButton.addEventListener('click', queryWms);
+    wmsPrintButton.addEventListener('click', printWmsResults);
+    wmsExportButton.addEventListener('click', exportWmsWorkbook);
+    wmsWarehouseTrigger.addEventListener('click', function () { toggleWarehouseMenu(); });
+    prealertWmsCard.addEventListener('click', function () { if (!wmsReady) startWmsLogin(); else checkWmsStatus(); });
+    prealertTemplate.addEventListener('change', updatePrealertTemplate);
+    prealertWarehouseTrigger.addEventListener('click', function () {
+      const open = prealertWarehouseMenu.hidden;
+      prealertWarehouseMenu.hidden = !open; prealertWarehouseTrigger.setAttribute('aria-expanded', String(open));
+    });
+    prealertWarehouseOptions.forEach(function (option) {
+      option.addEventListener('click', function () {
+        const code = option.dataset.prealertWarehouse;
+        if (selectedPrealertWarehouses.has(code)) selectedPrealertWarehouses.delete(code);
+        else selectedPrealertWarehouses.add(code);
+        renderPrealertWarehousePicker();
+      });
+    });
+    wmsWarehouseOptions.forEach(function (option) {
+      option.addEventListener('click', function () {
+        const code = option.dataset.warehouse;
+        if (selectedWarehouses.has(code)) selectedWarehouses.delete(code);
+        else selectedWarehouses.add(code);
+        renderWarehousePicker();
+      });
+    });
+    wmsCarrierTrigger.addEventListener('click', function () { toggleCarrierMenu(); });
+    wmsCarrierOptions.forEach(function (option) {
+      option.addEventListener('click', function () {
+        const carrier = option.dataset.carrier;
+        if (selectedCarriers.has(carrier)) selectedCarriers.delete(carrier);
+        else selectedCarriers.add(carrier);
+        renderCarrierPicker();
+      });
+    });
+    document.addEventListener('click', function (event) {
+      if (!wmsWarehousePicker.contains(event.target)) toggleWarehouseMenu(false);
+      if (!prealertWarehousePicker.contains(event.target)) { prealertWarehouseMenu.hidden = true; prealertWarehouseTrigger.setAttribute('aria-expanded', 'false'); }
+      if (!wmsCarrierPicker.contains(event.target)) toggleCarrierMenu(false);
+    });
+    fileInput.addEventListener('change', function () { handleFile(fileInput.files[0]); });
+    dropZone.addEventListener('dragover', function (event) {
+      event.preventDefault();
+      dropZone.classList.add('dragover');
+    });
+    dropZone.addEventListener('dragleave', function () { dropZone.classList.remove('dragover'); });
+    dropZone.addEventListener('drop', function (event) {
+      event.preventDefault();
+      dropZone.classList.remove('dragover');
+      handleFile(event.dataTransfer.files[0]);
+    });
+    processButton.addEventListener('click', processFile);
+    exportButton.addEventListener('click', exportWorkbook);
+    loginButton.addEventListener('click', startLogin);
+    fopCheckButton.addEventListener('click', checkFopStatus);
+    adminLoginButton.addEventListener('click', submitAdminAuth);
+    dhlSaveButton.addEventListener('click', saveDhlAuth);
+    dhlCard.addEventListener('click', async function () {
+      await checkAppStatus();
+      showAdminAuth();
+      setModalMessage(dhlModalMessage, '');
+      openModal('dhlModal');
+      adminUsername.focus();
+    });
+    fopCard.addEventListener('click', async function () {
+      openModal('fopModal');
+      setModalMessage(fopModalMessage, '正在检查内网和会话…');
+      await checkFopStatus();
+      setModalMessage(fopModalMessage, fopReady ? '内网和 FOP 会话均可用。' : '请根据检查结果处理。', false);
+    });
+    document.querySelectorAll('[data-close-modal]').forEach(function (button) {
+      button.addEventListener('click', function () { closeModal(button.dataset.closeModal); });
+    });
+    document.querySelectorAll('.modal').forEach(function (modal) {
+      modal.addEventListener('click', function (event) {
+        if (event.target === modal) closeModal(modal.id);
+      });
+    });
+    document.addEventListener('keydown', function (event) {
+      if (event.key !== 'Escape') return;
+      document.querySelectorAll('.modal:not([hidden])').forEach(function (modal) { closeModal(modal.id); });
+    });
+    adminPassword.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter') submitAdminAuth();
+    });
+    clearButton.addEventListener('click', function () {
+      sourceRows = [];
+      resultRows = [];
+      warehouseSummary.textContent = '';
+      currentFileName = '';
+      fileInput.value = '';
+      fileInfo.classList.remove('visible');
+      renderEmpty('查询打包结果后开始生成');
+      setStatus('');
+      updateButtons();
+    });
+
+    const now = new Date();
+    const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+    const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+    function localDateTimeValue(date, endOfDay) {
+      const pad = function (value) { return String(value).padStart(2, '0'); };
+      return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate())
+        + 'T' + (endOfDay ? '23:59:59' : '00:00:00');
+    }
+    wmsStartTime.value = localDateTimeValue(weekAgo, false);
+    wmsEndTime.value = localDateTimeValue(now, true);
+    prealertStartTime.value = localDateTimeValue(yesterday, false);
+    prealertEndTime.value = wmsEndTime.value;
+    renderWarehousePicker();
+    renderPrealertWarehousePicker();
+    renderCarrierPicker();
+
+    checkAppStatus();
+    checkFopStatus();
+    checkWmsStatus();
+  </script>
+  <script src="/cmr.js"></script>
+  <script src="/jsbarcode-code128.js"></script>
+  <script src="/pallets.js"></script>
+  <script src="/i18n.js"></script>
+</body>
+</html>

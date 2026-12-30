@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>包裹 ADR</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; background: #f3f6fa; color: #17243b; font: 16px/1.5 system-ui, sans-serif }
+  main { margin: 0 auto; padding: 0 4px }
+  h1 { margin: 0; font-size: 30px }
+  h2 { font-size: 18px; margin: 0 0 10px }
+  .muted { color: #526178 }
+  section { background: white; border: 1px solid #d5deeb; border-radius: 12px; padding: 20px; margin: 16px 0 }
+  label { display: block }
+  input[type=text] { padding: 9px 10px; font: inherit; border: 1px solid #9aacc2; border-radius: 6px; width: min(100%, 300px) }
+  fieldset { margin: 14px 0; border: 1px solid #d5deeb; border-radius: 8px; padding: 9px 12px }
+  fieldset label { display: inline-flex; gap: 5px; align-items: center; margin: 4px 12px 4px 0 }
+  button, .download { padding: 9px 14px; border: 0; border-radius: 6px; background: #125fc0; color: white; font: inherit; text-decoration: none; cursor: pointer }
+  button:disabled { opacity: .6 }
+  .table-wrap { overflow: auto }
+  table { width: 100%; border-collapse: collapse }
+  th, td { padding: 9px 12px; border-bottom: 1px solid #e3eaf3; text-align: left; white-space: nowrap }
+  th { background: #f4f7fb }
+  a { color: #124e9e }
+  .note { border-left: 4px solid #b47900; padding: 8px 12px; background: #fff5dc }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px }
+</style>
+</head>
+<body>
+<main>
+  <h1>包裹 ADR</h1>
+  <p class="muted">实时查询 iWMS 打包明细和 FOP 商品主数据。登录状态与工具箱其他页面共用。</p>
+  <section class="actions" aria-label="接口登录">
+    <button type="button" data-login="wms">登录 iWMS</button><span id="wms-status" role="status"></span>
+    <button type="button" data-login="fop">登录 FOP</button><span id="fop-status" role="status"></span>
+  </section>
+  <section>
+    <form id="form">
+      <label for="batch">交接批次号</label>
+      <input id="batch" name="batch" type="text" required maxlength="64">
+      <fieldset>
+        <legend>仓库</legend>
+        <label><input id="all" type="checkbox"> 全选</label>
+        <label><input name="warehouse" type="checkbox" value="C0020000050" checked> C0020000050</label>
+        <label><input name="warehouse" type="checkbox" value="C0020000043" checked> C0020000043</label>
+        <label><input name="warehouse" type="checkbox" value="C0020000070" checked> C0020000070</label>
+        <label><input name="warehouse" type="checkbox" value="C0000000197"> C0000000197</label>
+      </fieldset>
+      <div class="actions">
+        <button id="submit" type="submit">查询并生成预览</button>
+        <a id="download" class="download" hidden>下载全部 PDF（ZIP）</a>
+        <span id="status" role="status"></span>
+        <span data-diagnostic-for="adr"></span>
+      </div>
+    </form>
+  </section>
+  <div id="results"></div>
+</main>
+<script src="/diagnostics.js"></script>
+<script>
+  const form = document.querySelector('#form');
+  const all = document.querySelector('#all');
+  const checks = [...form.querySelectorAll('[name=warehouse]')];
+  const results = document.querySelector('#results');
+  const status = document.querySelector('#status');
+  const button = document.querySelector('#submit');
+  const download = document.querySelector('#download');
+  let current = 0;
+  results.addEventListener('click', event => {
+    const link = event.target.closest('a[href^="/adr/pdf?"]');
+    if (link) getDocument(event, link);
+  });
+  download.addEventListener('click', event => getDocument(event, download));
+
+  async function getDocument(event, link) {
+    const request = current;
+    try {
+      await toolboxDiagnostics.getDocument(event, link, 'adr');
+    } catch (error) {
+      if (request === current) status.textContent = error.message || '文件生成失败。';
+    }
+  }
+  async function refreshLogin() {
+    try {
+      const state = await (await fetch('/adr/api/status')).json();
+      for (const service of ['wms', 'fop']) {
+        document.querySelector('#' + service + '-status').textContent = state[service].error || state[service].message;
+      }
+    } catch { status.textContent = '本地服务暂时无法访问。'; }
+  }
+  for (const control of document.querySelectorAll('[data-login]')) {
+    control.addEventListener('click', async () => {
+      try {
+        const reply = await fetch('/api/' + control.dataset.login + '/login', { method: 'POST' });
+        if (!reply.ok) throw new Error((await reply.json()).error);
+        await refreshLogin();
+      } catch (error) { status.textContent = error.message; }
+    });
+  }
+  refreshLogin();
+  setInterval(refreshLogin, 2500);
+  const el = (tag, text) => {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    return node;
+  };
+  all.addEventListener('change', () => checks.forEach(box => box.checked = all.checked));
+  all.indeterminate = checks.some(box => box.checked) && !checks.every(box => box.checked);
+  form.addEventListener('input', () => {
+    all.checked = checks.every(box => box.checked);
+    all.indeterminate = !all.checked && checks.some(box => box.checked);
+    current++;
+    button.disabled = false;
+    status.textContent = '';
+    results.replaceChildren();
+    download.hidden = true;
+  });
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const request = ++current;
+    const params = new URLSearchParams(new FormData(form));
+    results.replaceChildren();
+    download.hidden = true;
+    status.textContent = '正在查询批次、发货容器和商品…';
+    button.disabled = true;
+    try {
+      const response = await toolboxDiagnostics.request('/adr/api/query', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ batch: params.get('batch'), warehouses: params.getAll('warehouse') }),
+      }, 'adr');
+      const data = await response.json();
+      if (request !== current) return;
+      if (!response.ok) throw new Error(data.error);
+      const info = el('section');
+      info.append(el('h2', '仓库结果'));
+      for (const w of data.warehouses) {
+        const detail = w.count ? [
+          '出具 ' + (w.pdfCount ?? 0) + ' 份 ADR PDF',
+          w.nonDangerousCount ? w.nonDangerousCount + ' 个包裹内的商品均被 FOP 标为非危险品' : '',
+          w.reviewCount ? w.reviewCount + ' 个包裹资料待核，未生成 PDF' : '',
+        ].filter(Boolean).join(' · ') : '';
+        info.append(el('div', w.warehouse + ' · ' + w.containerCount + ' 个发货容器 · iWMS 查到 ' + w.count + ' 个包裹' + (detail ? ' · ' + detail : '')));
+      }
+      for (const issue of data.issues) info.append(el('p', issue));
+      results.append(info);
+      let total = 0;
+      for (const group of data.groups) {
+        if (!group.files.length) continue;
+        const section = el('section');
+        section.append(el('h2', group.warehouses.join(' / ') + ' · ' + group.files.length + ' 份 ADR PDF'));
+        if (group.files.some(file => file.missing?.length)) {
+          const warning = el('p', '部分包裹有字段待核对，详情见各包裹的 PDF。');
+          warning.className = 'note';
+          section.append(warning);
+        }
+        const table = el('table');
+        const head = table.createTHead().insertRow();
+        for (const title of ['尾程单号', 'JDW 包裹', 'UN Code', '净重 kg', '分值', 'PDF']) head.append(el('th', title));
+        const body = table.createTBody();
+        for (const file of group.files) {
+          total++;
+          const row = body.insertRow();
+          const items = file.items;
+          for (const value of [file.tracking, file.package, ...['un','netKg','score'].map(key => items.map(item => item[key] ?? '待核').join(' / '))]) {
+            row.append(el('td', value));
+          }
+          const fileUrl = '/adr/pdf?' + new URLSearchParams({id: data.id, warehouse: file.warehouse, tracking: file.tracking});
+          const preview = el('a', '预览');
+          preview.href = fileUrl;
+          preview.target = '_blank';
+          preview.rel = 'noopener';
+          const save = el('a', '下载');
+          save.href = fileUrl + '&download=1';
+          const cell = el('td');
+          cell.append(preview, '　', save);
+          row.append(cell);
+        }
+        const wrapper = el('div');
+        wrapper.className = 'table-wrap';
+        wrapper.append(table);
+        section.append(wrapper);
+        results.append(section);
+      }
+      if (total) {
+        download.href = '/adr/zip?' + new URLSearchParams({id: data.id});
+        download.hidden = false;
+      }
+      status.textContent = total ? '共 ' + total + ' 份 ADR PDF' : '没有生成 ADR PDF，原因见仓库结果。';
+    } catch (error) {
+      if (request === current) status.textContent = error.message || '查询失败';
+    } finally {
+      if (request === current) button.disabled = false;
+    }
+  });
+</script>
+<script src="/i18n.js"></script>
+</body>
+</html>
+

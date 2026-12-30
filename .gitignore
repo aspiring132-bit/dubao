@@ -1,0 +1,27 @@
+# Authentication and sessions
+.private-config.json
+.fop-browser-profile/
+.prealert.pid
+*.pem
+*.key
+.env
+.env.*
+
+# Local dependencies and runtime data
+node_modules/
+runtime/
+.venv/
+__pycache__/
+*.pyc
+*.log
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+.edge-render-profile/
+
+# Generated or temporary files
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db

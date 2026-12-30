@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DHL Pre-Alert 2.0</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;padding:24px;font:15px/1.5 system-ui,"Microsoft YaHei",sans-serif;color:#14243f;background:#f4f7fb}h1{font-size:26px;margin:0 0 6px}h2{font-size:19px;margin:0 0 12px}.muted{color:#5d708c}.card{background:white;border:1px solid #d5e0ed;border-radius:16px;padding:22px;margin-bottom:16px;box-shadow:0 4px 18px #1831530b}.grid{display:grid;grid-template-columns:repeat(3,minmax(210px,1fr));gap:16px;margin:16px 0}.field{display:block;font-weight:600}.field input{display:block;margin-top:6px;width:100%;padding:11px 12px;border:1px solid #b8cbe2;border-radius:9px;font:inherit}.warehouses{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px}.warehouses label{font-weight:400;border:1px solid #d7e1ef;border-radius:8px;padding:8px 10px}.actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}button{border:1px solid #b8cbe2;border-radius:9px;background:#fff;color:#10294a;padding:10px 15px;font:inherit;font-weight:600;cursor:pointer}button.primary{background:#1762c1;border-color:#1762c1;color:white}button.green{background:#12875a;border-color:#12875a;color:white}button:disabled{opacity:.5;cursor:not-allowed}.status{white-space:pre-wrap;margin:12px 0 0}.error{color:#bb2736}.success{color:#08704b}.table-wrap{overflow:auto;max-height:520px}table{border-collapse:collapse;min-width:1100px;width:100%;font-size:13px}th,td{border-bottom:1px solid #e4ebf3;padding:8px;text-align:left;vertical-align:top}th{position:sticky;top:0;background:#f2f6fb}#issues{white-space:pre-wrap;max-height:240px;overflow:auto;color:#bb2736}small{color:#5d708c}@media(max-width:850px){.grid{grid-template-columns:1fr}body{padding:10px}}
+  </style>
+</head>
+<body>
+  <h1>DHL Pre-Alert 2.0</h1>
+  <p class="muted" data-zh="服务商 v1.2.1 模板：每条商品打包明细单独一行，仅填写黄色列。" data-en="Provider v1.2.1 template: one row per packed goods detail; fill yellow columns only.">服务商 v1.2.1 模板：每条商品打包明细单独一行，仅填写黄色列。</p>
+  <section class="card">
+    <h2 data-zh="连接状态" data-en="Connections">连接状态</h2>
+    <div class="actions"><span id="wmsStatus">iWMS：检查中</span><button id="wmsLogin" type="button" data-zh="登录 iWMS" data-en="Log in to iWMS">登录 iWMS</button><span id="fopStatus">FOP：检查中</span><button id="fopLogin" type="button" data-zh="登录 FOP" data-en="Log in to FOP">登录 FOP</button><span id="dhlStatus">DHL：检查中</span><button id="checkStatus" type="button" data-zh="检查连接" data-en="Check connections">检查连接</button></div>
+    <small data-zh="登录状态与杜堡工具箱其他页面共用。" data-en="Login sessions are shared with the other Toolbox pages.">登录状态与杜堡工具箱其他页面共用。</small>
+  </section>
+  <section class="card">
+    <h2 data-zh="1. 查询打包结果" data-en="1. Query packing results">1. 查询打包结果</h2>
+    <div class="field" data-zh="仓库（可多选）" data-en="Warehouses (multiple allowed)">仓库（可多选）</div>
+    <div class="warehouses">
+      <label><input type="checkbox" name="warehouse" value="C0020000070" checked> C0020000070</label>
+      <label><input type="checkbox" name="warehouse" value="C0020000043"> C0020000043</label>
+      <label><input type="checkbox" name="warehouse" value="C0020000050"> C0020000050</label>
+    </div>
+    <div class="grid"><label class="field"><span data-zh="打包开始时间" data-en="Packing start">打包开始时间</span><input id="startTime" type="datetime-local" step="1"></label><label class="field"><span data-zh="打包结束时间" data-en="Packing end">打包结束时间</span><input id="endTime" type="datetime-local" step="1"></label></div>
+    <div class="actions"><button id="query" class="primary" type="button" data-zh="查询打包结果" data-en="Query packing results">查询打包结果</button><span id="packingCount"></span></div>
+    <p id="queryStatus" class="status" role="status"></p>
+  </section>
+  <section class="card">
+    <h2 data-zh="2. 生成服务商模板" data-en="2. Generate provider template">2. 生成服务商模板</h2>
+    <div class="actions"><button id="generate" class="primary" type="button" disabled data-zh="生成预览" data-en="Generate preview">生成预览</button><button id="export" class="green" type="button" disabled data-zh="导出 Excel" data-en="Export Excel">导出 Excel</button><span id="exportCount"></span></div>
+    <p id="generateStatus" class="status" role="status"></p>
+    <div id="issues"></div>
+  </section>
+  <section class="card"><h2 data-zh="预览" data-en="Preview">预览</h2><p class="muted" data-zh="橘色列在导出文件中保持空白；电池净重按单件净重 × 实装件数计算，单位固定为 kg。" data-en="Orange columns stay blank. Battery net weight is unit weight × packed quantity, in kg.">橘色列在导出文件中保持空白；电池净重按单件净重 × 实装件数计算，单位固定为 kg。</p><div class="table-wrap"><table><thead><tr><th>AWB</th><th>Piece ID</th><th>UN</th><th>Proper shipping name</th><th>Class</th><th>Net weight (kg)</th><th>iWMS quantity</th></tr></thead><tbody id="preview"></tbody></table></div></section>
+  <script src="/xlsx.full.min.js"></script>
+  <script src="/prealert2-template.js"></script>
+  <script>
+    const $ = id => document.getElementById(id);
+    let packingRows = [];
+    let output = null;
+    let busy = false;
+    let lang = localStorage.getItem('toolbox-language') === 'en' ? 'en' : 'zh';
+    const msg = (zh, en) => lang === 'en' ? en : zh;
+    function translate() { lang = localStorage.getItem('toolbox-language') === 'en' ? 'en' : 'zh'; document.querySelectorAll('[data-zh]').forEach(el => { el.textContent = el.dataset[lang]; }); document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN'; }
+    window.addEventListener('storage', event => { if (event.key === 'toolbox-language') translate(); });
+    translate();
+    function setStatus(id, value, error = false) { $(id).textContent = value; $(id).className = 'status ' + (error ? 'error' : 'success'); }
+    function buttons() { $('query').disabled = busy; $('generate').disabled = busy || !packingRows.length; $('export').disabled = busy || !output || output.issues.length || !output.exported; }
+    async function json(url, options) { const response = await fetch(url, options); const data = await response.json(); if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`); return data; }
+    async function check() {
+      const [wms, fop, app] = await Promise.allSettled([json('/api/wms/status'), json('/api/fop/status'), json('/api/app/status')]);
+      $('wmsStatus').textContent = wms.status === 'fulfilled' ? 'iWMS：' + (wms.value.ready ? msg('已登录','Ready') : msg('未登录','Login required')) : 'iWMS：' + msg('检查失败','Check failed');
+      $('fopStatus').textContent = fop.status === 'fulfilled' ? 'FOP：' + (fop.value.ready ? msg('已登录','Ready') : msg('未登录','Login required')) : 'FOP：' + msg('检查失败','Check failed');
+      $('dhlStatus').textContent = app.status === 'fulfilled' ? 'DHL：' + (app.value.dhl?.connected ? msg('已配置','Configured') : msg('未配置','Not configured')) : 'DHL：' + msg('检查失败','Check failed');
+      return { wms: wms.status === 'fulfilled' && wms.value.ready, fop: fop.status === 'fulfilled' && fop.value.ready, dhl: app.status === 'fulfilled' && app.value.dhl?.connected };
+    }
+    async function login(kind) {
+      try { await json(`/api/${kind}/login`, { method: 'POST' }); setStatus('generateStatus', msg('登录窗口已打开，请完成个人登录。','Login window opened. Complete your personal login.')); } catch (error) { setStatus('generateStatus', error.message, true); }
+      const timer = setInterval(async () => { const result = await check(); if (result[kind]) clearInterval(timer); }, 2000);
+      setTimeout(() => clearInterval(timer), 120000);
+    }
+    const wmsTime = input => input.replace('T',' ') + (input.length === 16 ? ':00' : '');
+    async function query() {
+      const warehouseCodes = [...document.querySelectorAll('[name="warehouse"]:checked')].map(el => el.value);
+      const startTime = wmsTime($('startTime').value), endTime = wmsTime($('endTime').value);
+      if (!warehouseCodes.length || !startTime || !endTime) return setStatus('queryStatus', msg('请选择仓库及完整时间范围。','Select a warehouse and complete time range.'), true);
+      busy = true; packingRows = []; output = null; $('preview').replaceChildren(); $('issues').textContent = ''; $('packingCount').textContent = ''; $('exportCount').textContent = ''; buttons();
+      setStatus('queryStatus', msg('正在读取全部分页…','Reading all pages…'));
+      try {
+        const data = await json('/api/wms/packing/prealert', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({warehouseCodes,startTime,endTime}) });
+        if (data.duplicateCount) throw new Error(msg(`跨仓有 ${data.duplicateCount} 组重复记录，请缩小范围核对。`,`Found ${data.duplicateCount} cross-warehouse duplicate records. Narrow the query.`));
+        if (!Array.isArray(data.rows)) throw new Error(msg('iWMS 未返回打包明细。','iWMS did not return packing details.'));
+        packingRows = data.rows;
+        $('packingCount').textContent = `${packingRows.length} DHL ${msg('商品行','goods rows')}`;
+        setStatus('queryStatus', msg(`查询完成：iWMS ${data.total} 行，DHL 商品 ${packingRows.length} 行。`,`Query complete: ${data.total} iWMS rows, ${packingRows.length} DHL goods rows.`));
+      } catch (error) { setStatus('queryStatus', error.message, true); }
+      busy = false; buttons();
+    }
+    function render() {
+      $('preview').replaceChildren();
+      for (let i=2; i<Math.min(output.data.length,102); i++) {
+        const row = output.data[i], tr=document.createElement('tr');
+        for (const value of [row[0],row[1],row[3],row[4],row[5],row[11], output.quantities[i-2]]) { const td=document.createElement('td'); td.textContent=String(value); tr.append(td); }
+        $('preview').append(tr);
+      }
+    }
+    async function generate() {
+      if (!packingRows.length) return;
+      const connections = await check();
+      if (!connections.fop || !connections.dhl) return setStatus('generateStatus', msg('请先登录 FOP 并确认 DHL 鉴权已配置。','Log in to FOP and configure DHL credentials first.'), true);
+      busy = true; output = null; $('issues').textContent = ''; $('preview').replaceChildren(); buttons();
+      const results=[];
+      try {
+        for (let offset=0; offset<packingRows.length; offset+=500) {
+          setStatus('generateStatus', msg(`正在查询 ${offset+1}–${Math.min(offset+500,packingRows.length)} 行…`,`Looking up rows ${offset+1}–${Math.min(offset+500,packingRows.length)}…`));
+          const part=await json('/api/process',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'provider2',rows:packingRows.slice(offset,offset+500)})});
+          if (part.mode !== 'provider2' || !Array.isArray(part.results) || part.results.length !== Math.min(500,packingRows.length-offset)) throw new Error(msg('服务端版本或返回行数无法核对，请重启工具。','Server version or result count mismatch. Restart the Toolbox.'));
+          results.push(...part.results);
+        }
+        output = Prealert2Template.build(results);
+        $('issues').textContent = output.issues.slice(0,40).join('\n') + (output.issues.length>40 ? `\n…${output.issues.length-40} ${msg('行未展示','more rows')}` : '');
+        $('exportCount').textContent = `${output.exported} ${msg('行可导出；排除普通商品','exportable rows; ordinary goods excluded')} ${output.ordinarySkipped}`;
+        setStatus('generateStatus', output.issues.length ? msg(`有 ${output.issues.length} 行缺少必填信息，请核对后重试；未导出部分文件。`,`Missing mandatory data in ${output.issues.length} rows. Check and retry; no partial file will be exported.`) : output.exported ? msg('生成完成，可导出 Excel。','Ready to export Excel.') : msg('没有可导出的危险品行。','No dangerous goods rows to export.'), Boolean(output.issues.length));
+        render();
+      } catch(error) { output=null; setStatus('generateStatus',error.message,true); }
+      busy=false; buttons();
+    }
+    function exportFile() {
+      if (!output || output.issues.length || !output.exported) return;
+      const ws=XLSX.utils.aoa_to_sheet(output.data);
+      ws['!autofilter']={ref:`A2:R${output.data.length}`};
+      ws['!cols']=[24,27,9,16,50,12,16,16,30,22,22,22,9,18,16,28,20,16].map(wch=>({wch}));
+      for (const [ref,cell] of Object.entries(ws)) if (!ref.startsWith('!') && cell.t === 's') cell.z='@';
+      const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'DG Details');
+      const stamp=new Date().toISOString().replace(/[-:]/g,'').slice(0,13);
+      XLSX.writeFile(wb,`DHL_PreAlert_2.0_${stamp}.xlsx`,{compression:true});
+      setStatus('generateStatus',msg(`Excel 已导出，共 ${output.exported} 行。`,`Excel exported with ${output.exported} rows.`));
+    }
+    $('checkStatus').addEventListener('click',check);
+    $('wmsLogin').addEventListener('click',()=>login('wms'));
+    $('fopLogin').addEventListener('click',()=>login('fop'));
+    $('query').addEventListener('click',query);
+    $('generate').addEventListener('click',generate);
+    $('export').addEventListener('click',exportFile);
+    const now=new Date(), yesterday=new Date(now.getTime()-86400000);
+    const local=day=>`${day.getFullYear()}-${String(day.getMonth()+1).padStart(2,'0')}-${String(day.getDate()).padStart(2,'0')}T${String(day.getHours()).padStart(2,'0')}:${String(day.getMinutes()).padStart(2,'0')}:00`;
+    $('startTime').value=local(yesterday); $('endTime').value=local(now);
+    check();
+  </script>
+</body>
+</html>

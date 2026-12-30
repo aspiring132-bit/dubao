@@ -1,0 +1,425 @@
+{
+  "info": {
+    "_postman_id": "a938c8d4-2cd9-4c47-8ac3-76e021645ead",
+    "name": "UPS Production - UN3268 Dangerous Goods",
+    "description": "Production-only UPS Dangerous Goods workflow for FH3R8M108T-N1840-W / UN3268. Requests: Chemical Reference Data, Acceptance Audit Pre-check, Ship. Fill all required environment values and OAuth token before sending. The Ship request creates a real production shipment/label and is blocked unless allow_live_ship is set exactly to YES_CREATE_PRODUCTION_SHIPMENT. UPS account DG authorization, route/service acceptance, correct DG classification, packaging, and values must be confirmed before use. Packing group is omitted for UN3268 per UPS helpdesk reply; ADR tunnel code E is included only for applicable ADR route. Do not use for SP289/exempt installed cases without UPS confirmation. Known shipper/route/recipient/service values are prefilled from the user-provided UPS booking example. Outer package weight/dimensions are copied from that different SKU only as test sample values; do not send Ship until actual target-SKU package data is verified. Net dangerous-goods quantity is a one-unit approx. derived from the separate 38.3 sample mass table and must be confirmed for actual goods.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{access_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const id = pm.variables.replaceIn('{{$guid}}').replace(/-/g, '').slice(0, 32);",
+          "pm.variables.set('transId', id);"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "https://onlinetools.ups.com/api",
+      "type": "string"
+    },
+    {
+      "key": "oauth_token_url",
+      "value": "https://onlinetools.ups.com/security/v1/oauth/token",
+      "type": "string"
+    },
+    {
+      "key": "access_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "client_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "client_secret",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "shipper_number",
+      "value": "V559V1",
+      "type": "string"
+    },
+    {
+      "key": "shipper_name",
+      "value": "peter",
+      "type": "string"
+    },
+    {
+      "key": "shipper_phone",
+      "value": "07410426144",
+      "type": "string"
+    },
+    {
+      "key": "shipper_address_line",
+      "value": "MPS2 MPS2 Hudson Way, Magna Park So",
+      "type": "string"
+    },
+    {
+      "key": "shipper_city",
+      "value": "Leicestershire",
+      "type": "string"
+    },
+    {
+      "key": "shipper_state_province",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "shipper_postal_code",
+      "value": "MK42 9XE",
+      "type": "string"
+    },
+    {
+      "key": "shipper_country_code",
+      "value": "GB",
+      "type": "string"
+    },
+    {
+      "key": "ship_to_name",
+      "value": "Thomas Hughes",
+      "type": "string"
+    },
+    {
+      "key": "ship_to_phone",
+      "value": "+447843045498",
+      "type": "string"
+    },
+    {
+      "key": "ship_to_address_line",
+      "value": "MONSOL DARK LANE MAWDESLEY",
+      "type": "string"
+    },
+    {
+      "key": "ship_to_city",
+      "value": "ORMSKIRK",
+      "type": "string"
+    },
+    {
+      "key": "ship_to_state_province",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "ship_to_postal_code",
+      "value": "L40 2QU",
+      "type": "string"
+    },
+    {
+      "key": "ship_to_country_code",
+      "value": "GB",
+      "type": "string"
+    },
+    {
+      "key": "ups_service_code",
+      "value": "11",
+      "type": "string"
+    },
+    {
+      "key": "regulation_set",
+      "value": "ADR",
+      "type": "string"
+    },
+    {
+      "key": "transportation_mode",
+      "value": "Ground",
+      "type": "string"
+    },
+    {
+      "key": "commodity_regulated_level_code",
+      "value": "FR",
+      "type": "string"
+    },
+    {
+      "key": "chemical_record_identifier",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "package_weight",
+      "value": "20.795",
+      "type": "string"
+    },
+    {
+      "key": "weight_unit",
+      "value": "KGS",
+      "type": "string"
+    },
+    {
+      "key": "hazmat_quantity",
+      "value": "0.0208",
+      "type": "string"
+    },
+    {
+      "key": "hazmat_quantity_uom",
+      "value": "KG",
+      "type": "string"
+    },
+    {
+      "key": "hazmat_packaging_type",
+      "value": "Fiberboard Box",
+      "type": "string"
+    },
+    {
+      "key": "hazmat_packaging_type_quantity",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "package_type_code",
+      "value": "02",
+      "type": "string"
+    },
+    {
+      "key": "package_length",
+      "value": "51.0",
+      "type": "string"
+    },
+    {
+      "key": "package_width",
+      "value": "36.7",
+      "type": "string"
+    },
+    {
+      "key": "package_height",
+      "value": "30.3",
+      "type": "string"
+    },
+    {
+      "key": "dimension_unit",
+      "value": "CM",
+      "type": "string"
+    },
+    {
+      "key": "allow_live_ship",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "customer_context",
+      "value": "UN3268-POSTMAN",
+      "type": "string"
+    },
+    {
+      "key": "ship_to_attention",
+      "value": "Thomas Hughes",
+      "type": "string"
+    },
+    {
+      "key": "shipper_attention",
+      "value": "peter",
+      "type": "string"
+    },
+    {
+      "key": "shipper_email",
+      "value": "ping.cao1@jd.com",
+      "type": "string"
+    },
+    {
+      "key": "confirm_target_package_data",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "ship_to_email",
+      "value": "bm88lg68yl9t25b@marketplace.amazon.co.uk",
+      "type": "string"
+    },
+    {
+      "key": "shipper_email",
+      "value": "ping.cao1@jd.com",
+      "type": "string"
+    },
+    {
+      "key": "ship_to_email",
+      "value": "bm88lg68yl9t25b@marketplace.amazon.co.uk",
+      "type": "string"
+    },
+    {
+      "key": "shipper_attention",
+      "value": "peter",
+      "type": "string"
+    },
+    {
+      "key": "ship_to_attention",
+      "value": "Thomas Hughes",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1 - Chemical Reference Data (production lookup)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "transId",
+            "value": "{{transId}}"
+          },
+          {
+            "key": "transactionSrc",
+            "value": "UN3268-Postman"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"ChemicalReferenceDataRequest\": {\n    \"Request\": { \"TransactionReference\": { \"CustomerContext\": \"{{customer_context}}\" } },\n    \"IDNumber\": \"UN3268\",\n    \"ProperShippingName\": \"SAFETY DEVICES, electrically initiated\",\n    \"ShipperNumber\": \"{{shipper_number}}\"\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/dangerousgoods/v2409/chemicalreferencedata",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "dangerousgoods",
+            "v2409",
+            "chemicalreferencedata"
+          ]
+        },
+        "description": "Production lookup for the UN number and proper shipping name. ShipperNumber must be a six-digit UPS account with the required Dangerous Goods contract. Save the returned ChemicalRecordIdentifier and applicable classification/reference data for later requests. Test account, shipper and route details are prefilled from the user-provided UPS booking example. The Chemical Record Identifier for this UN3268 entry is not reused from the unrelated UN3480 shipment."
+      },
+      "response": [],
+      "event": [
+        {
+          "script": {
+            "exec": [
+              "const body = pm.response.json();",
+              "function findKey(node, key) { if (!node || typeof node !== \"object\") return undefined; if (Object.prototype.hasOwnProperty.call(node, key)) return node[key]; for (const value of Object.values(node)) { const found = findKey(value, key); if (found !== undefined && found !== null && found !== \"\") return found; } return undefined; }",
+              "const id = findKey(body, \"ChemicalRecordIdentifier\");",
+              "if (id) { pm.environment.set(\"chemical_record_identifier\", String(id)); console.log(\"Saved UPS ChemicalRecordIdentifier to environment.\"); } else { console.warn(\"Response did not expose ChemicalRecordIdentifier; inspect the response and populate it before Pre-check/Ship.\"); }"
+            ],
+            "type": "text/javascript"
+          },
+          "listen": "test"
+        }
+      ]
+    },
+    {
+      "name": "2 - Acceptance Audit Pre-check (production)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "transId",
+            "value": "{{transId}}"
+          },
+          {
+            "key": "transactionSrc",
+            "value": "UN3268-Postman"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"AcceptanceAuditPreCheckRequest\": {\r\n    \"Request\": {\r\n      \"TransactionReference\": {\r\n        \"CustomerContext\": \"{{customer_context}}\"\r\n      }\r\n    },\r\n    \"Shipment\": {\r\n      \"ShipperNumber\": \"{{shipper_number}}\",\r\n      \"ShipFromAddress\": {\r\n        \"AddressLine\": \"{{shipper_address_line}}\",\r\n        \"City\": \"{{shipper_city}}\",\r\n        \"PostalCode\": \"{{shipper_postal_code}}\",\r\n        \"CountryCode\": \"{{shipper_country_code}}\"\r\n      },\r\n      \"ShipToAddress\": {\r\n        \"AddressLine\": \"{{ship_to_address_line}}\",\r\n        \"City\": \"{{ship_to_city}}\",\r\n        \"PostalCode\": \"{{ship_to_postal_code}}\",\r\n        \"CountryCode\": \"{{ship_to_country_code}}\"\r\n      },\r\n      \"Service\": {\r\n        \"Code\": \"{{ups_service_code}}\",\r\n        \"Description\": \"Expedited\"\r\n      },\r\n      \"RegulationSet\": \"{{regulation_set}}\",\r\n      \"Package\": [\r\n        {\r\n          \"PackageIdentifier\": \"1\",\r\n          \"PackageWeight\": {\r\n            \"Weight\": \"{{package_weight}}\",\r\n            \"UnitOfMeasurement\": {\r\n              \"Code\": \"{{weight_unit}}\"\r\n            }\r\n          },\r\n          \"ChemicalRecord\": [\r\n            {\r\n              \"ChemicalRecordIdentifier\": \"{{chemical_record_identifier}}\",\r\n              \"CommodityRegulatedLevelCode\": \"{{commodity_regulated_level_code}}\",\r\n              \"IDNumber\": \"UN3268\",\r\n              \"ProperShippingName\": \"SAFETY DEVICES, electrically initiated\",\r\n              \"ClassDivisionNumber\": \"9\",\r\n              \"Quantity\": \"{{hazmat_quantity}}\",\r\n              \"UOM\": \"{{hazmat_quantity_uom}}\",\r\n              \"PackagingType\": \"{{hazmat_packaging_type}}\",\r\n              \"PackagingTypeQuantity\": \"{{hazmat_packaging_type_quantity}}\",\r\n              \"TunnelRestrictionCode\": \"(E)\"\r\n            }\r\n          ]\r\n        }\r\n      ]\r\n    }\r\n  }\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/dangerousgoods/v2/acceptanceauditprecheck",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "dangerousgoods",
+            "v2",
+            "acceptanceauditprecheck"
+          ]
+        },
+        "description": "Production pre-check using actual shipper, origin/destination, service, regulatory set, package weight, UPS ChemicalRecordIdentifier, and commodity regulated-level code. Populate the level code and all route/package values from your UPS account setup, actual shipment, and Chemical Reference Data result. For ADR ground movement the route must qualify for ADR; for other transport/regulatory regimes do not assume tunnel code E applies. Packing group intentionally omitted for UN3268 as advised by UPS."
+      },
+      "response": []
+    },
+    {
+      "name": "3 - Ship (PRODUCTION: creates real shipment and label)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.environment.get(\"allow_live_ship\") !== \"YES_CREATE_PRODUCTION_SHIPMENT\") {",
+              "  throw new Error(\"Blocked: set allow_live_ship to YES_CREATE_PRODUCTION_SHIPMENT only when you intend to create a real production UPS shipment and label.\");",
+              "}",
+              "if (pm.environment.get(\"confirm_target_package_data\") !== \"FH3R8M108T-N1840-W_ACTUAL_PACKING_VERIFIED\") {",
+              "  throw new Error(\"Blocked: verify actual FH3R8M108T-N1840-W package gross weight and dimensions, then set confirm_target_package_data to FH3R8M108T-N1840-W_ACTUAL_PACKING_VERIFIED.\");",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "transId",
+            "value": "{{transId}}"
+          },
+          {
+            "key": "transactionSrc",
+            "value": "UN3268-Postman"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"ShipmentRequest\": {\r\n    \"Request\": {\r\n      \"TransactionReference\": {\r\n        \"CustomerContext\": \"{{customer_context}}\"\r\n      },\r\n      \"RequestOption\": \"nonvalidate\"\r\n    },\r\n    \"Shipment\": {\r\n      \"Description\": \"UN3268 safety device\",\r\n      \"Shipper\": {\r\n        \"Name\": \"{{shipper_name}}\",\r\n        \"Phone\": {\r\n          \"Number\": \"{{shipper_phone}}\"\r\n        },\r\n        \"ShipperNumber\": \"{{shipper_number}}\",\r\n        \"Address\": {\r\n          \"AddressLine\": [\r\n            \"{{shipper_address_line}}\"\r\n          ],\r\n          \"City\": \"{{shipper_city}}\",\r\n          \"PostalCode\": \"{{shipper_postal_code}}\",\r\n          \"CountryCode\": \"{{shipper_country_code}}\"\r\n        },\r\n        \"AttentionName\": \"{{shipper_attention}}\",\r\n        \"EMailAddress\": \"{{shipper_email}}\"\r\n      },\r\n      \"ShipTo\": {\r\n        \"Name\": \"{{ship_to_name}}\",\r\n        \"Phone\": {\r\n          \"Number\": \"{{ship_to_phone}}\"\r\n        },\r\n        \"Address\": {\r\n          \"AddressLine\": [\r\n            \"{{ship_to_address_line}}\"\r\n          ],\r\n          \"City\": \"{{ship_to_city}}\",\r\n          \"PostalCode\": \"{{ship_to_postal_code}}\",\r\n          \"CountryCode\": \"{{ship_to_country_code}}\"\r\n        },\r\n        \"AttentionName\": \"{{ship_to_attention}}\",\r\n        \"EMailAddress\": \"{{ship_to_email}}\"\r\n      },\r\n      \"ShipFrom\": {\r\n        \"Name\": \"{{shipper_name}}\",\r\n        \"Phone\": {\r\n          \"Number\": \"{{shipper_phone}}\"\r\n        },\r\n        \"Address\": {\r\n          \"AddressLine\": [\r\n            \"{{shipper_address_line}}\"\r\n          ],\r\n          \"City\": \"{{shipper_city}}\",\r\n          \"PostalCode\": \"{{shipper_postal_code}}\",\r\n          \"CountryCode\": \"{{shipper_country_code}}\"\r\n        },\r\n        \"AttentionName\": \"{{shipper_attention}}\",\r\n        \"EMailAddress\": \"{{shipper_email}}\"\r\n      },\r\n      \"PaymentInformation\": {\r\n        \"ShipmentCharge\": {\r\n          \"Type\": \"01\",\r\n          \"BillShipper\": {\r\n            \"AccountNumber\": \"{{shipper_number}}\"\r\n          }\r\n        }\r\n      },\r\n      \"Service\": {\r\n        \"Code\": \"{{ups_service_code}}\",\r\n        \"Description\": \"Expedited\"\r\n      },\r\n      \"Package\": [\r\n        {\r\n          \"Description\": \"FH3R8M108T-N1840-W - UN3268\",\r\n          \"Packaging\": {\r\n            \"Code\": \"{{package_type_code}}\"\r\n          },\r\n          \"Dimensions\": {\r\n            \"UnitOfMeasurement\": {\r\n              \"Code\": \"{{dimension_unit}}\"\r\n            },\r\n            \"Length\": \"{{package_length}}\",\r\n            \"Width\": \"{{package_width}}\",\r\n            \"Height\": \"{{package_height}}\"\r\n          },\r\n          \"PackageWeight\": {\r\n            \"UnitOfMeasurement\": {\r\n              \"Code\": \"{{weight_unit}}\"\r\n            },\r\n            \"Weight\": \"{{package_weight}}\"\r\n          },\r\n          \"PackageServiceOptions\": {\r\n            \"HazMat\": {\r\n              \"PackagingTypeQuantity\": \"{{hazmat_packaging_type_quantity}}\",\r\n              \"ClassDivisionNumber\": \"9\",\r\n              \"Quantity\": \"{{hazmat_quantity}}\",\r\n              \"UOM\": \"{{hazmat_quantity_uom}}\",\r\n              \"PackagingType\": \"{{hazmat_packaging_type}}\",\r\n              \"IDNumber\": \"UN3268\",\r\n              \"ProperShippingName\": \"SAFETY DEVICES, electrically initiated\",\r\n              \"RegulationSet\": \"{{regulation_set}}\",\r\n              \"TransportationMode\": \"{{transportation_mode}}\",\r\n              \"CommodityRegulatedLevelCode\": \"{{commodity_regulated_level_code}}\",\r\n              \"TunnelRestrictionCode\": \"(E)\",\r\n              \"ChemicalRecordIdentifier\": \"{{chemical_record_identifier}}\"\r\n            }\r\n          },\r\n          \"ReferenceNumber\": [\r\n            {\r\n              \"Value\": \"FH3R8M108T-N1840-W\"\r\n            }\r\n          ]\r\n        }\r\n      ],\r\n      \"ShipmentRatingOptions\": {\r\n        \"RateChartIndicator\": \"\"\r\n      },\r\n      \"ShipmentServiceOptions\": {}\r\n    },\r\n    \"LabelSpecification\": {\r\n      \"LabelImageFormat\": {\r\n        \"Code\": \"GIF\"\r\n      },\r\n      \"HTTPUserAgent\": \"Mozilla/4.5\"\r\n    }\r\n  }\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/shipments/v2409/ship",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "shipments",
+            "v2409",
+            "ship"
+          ]
+        },
+        "description": "LIVE PRODUCTION SHIPMENT CREATION. This call can create a real UPS shipment/label and may trigger billing/operational consequences. Do not send until all placeholders are replaced with verified actual shipment data, UPS confirms route/service/account DG acceptance, and you deliberately enable the environment safety gate. PackingGroupType/aDRPackingGroupLetter is omitted for UN3268. The ADR tunnel code E should be used only if the applicable route is under ADR and the UPS response/reference data supports it. The environmental-hazard flag is not invented here; add only if required by UPS schema for the actual regulatory profile."
+      },
+      "response": []
+    }
+  ]
+}

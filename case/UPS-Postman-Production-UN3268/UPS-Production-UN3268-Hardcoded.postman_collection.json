@@ -1,0 +1,156 @@
+{
+  "info": {
+    "_postman_id": "d984b6ea-1306-4d73-938e-aea03cf756d9",
+    "name": "UPS Production - UN3268 Germany DE-DE (Hardcoded)",
+    "description": "Production endpoints. Business payload is hardcoded. Replace the OAuth Basic Auth placeholders locally with the UPS production Client ID and Client Secret for the UPS profile linked to C9J511. Run OAuth Token first; its test script stores the fresh access_token in this collection. The Ship request creates a real production shipment and label if accepted. SP289 classification/acceptance is still pending UPS confirmation.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1 - OAuth Token (PRODUCTION)",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "REPLACE_WITH_UPS_CLIENT_ID",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "REPLACE_WITH_UPS_CLIENT_SECRET",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/x-www-form-urlencoded",
+            "type": "text"
+          },
+          {
+            "key": "x-merchant-id",
+            "value": "C9J511",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "grant_type",
+              "value": "client_credentials",
+              "type": "text"
+            }
+          ]
+        },
+        "url": {
+          "raw": "https://onlinetools.ups.com/security/v1/oauth/token",
+          "protocol": "https",
+          "host": [
+            "onlinetools",
+            "ups",
+            "com"
+          ],
+          "path": [
+            "security",
+            "v1",
+            "oauth",
+            "token"
+          ]
+        },
+        "description": "Replace the two Basic Auth placeholder values locally. This calls the UPS production OAuth endpoint and requests a token for merchant account C9J511."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code !== 200) {",
+              "  console.error('UPS production token request failed. Check the response body; token is not stored.');",
+              "} else {",
+              "  const body = pm.response.json();",
+              "  if (!body.access_token) {",
+              "    console.error('UPS response has no access_token; token is not stored.');",
+              "  } else {",
+              "    pm.collectionVariables.set('access_token', body.access_token);",
+              "    console.log('UPS access token stored in this collection. Token value is not printed.');",
+              "  }",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2 - Ship UN3268 Germany to Germany (PRODUCTION - REAL LABEL)",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{access_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "transId",
+            "value": "FH3R8M108T-UN3268-DE-DE-20261120-01",
+            "type": "text"
+          },
+          {
+            "key": "transactionSrc",
+            "value": "Postman",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"ShipmentRequest\": {\n    \"Request\": {\n      \"SubVersion\": \"1807\",\n      \"TransactionReference\": {\n        \"CustomerContext\": \"FH3R8M108T-UN3268-DE-DE-SHIP\"\n      },\n      \"RequestOption\": \"nonvalidate\"\n    },\n    \"Shipment\": {\n      \"Description\": \"FH3R8M108T-N1840-W - UN3268\",\n      \"Shipper\": {\n        \"Name\": \"Marshall\",\n        \"AttentionName\": \"Marshall\",\n        \"Phone\": {\n          \"Number\": \"0763586751\"\n        },\n        \"ShipperNumber\": \"C9J511\",\n        \"Address\": {\n          \"AddressLine\": [\n            \"Marseiller Str. 16\"\n          ],\n          \"City\": \"Rheinhausen\",\n          \"PostalCode\": \"47229\",\n          \"CountryCode\": \"DE\"\n        }\n      },\n      \"ShipFrom\": {\n        \"Name\": \"Marshall\",\n        \"AttentionName\": \"Marshall\",\n        \"Phone\": {\n          \"Number\": \"0763586751\"\n        },\n        \"Address\": {\n          \"AddressLine\": [\n            \"Marseiller Str. 16\"\n          ],\n          \"City\": \"Rheinhausen\",\n          \"PostalCode\": \"47229\",\n          \"CountryCode\": \"DE\"\n        }\n      },\n      \"ShipTo\": {\n        \"Name\": \"Wang\",\n        \"AttentionName\": \"Wang\",\n        \"Phone\": {\n          \"Number\": \"0763586755\"\n        },\n        \"Address\": {\n          \"AddressLine\": [\n            \"Danziger Str. 5\"\n          ],\n          \"City\": \"Geldern\",\n          \"PostalCode\": \"47608\",\n          \"CountryCode\": \"DE\"\n        }\n      },\n      \"PaymentInformation\": {\n        \"ShipmentCharge\": {\n          \"Type\": \"01\",\n          \"BillShipper\": {\n            \"AccountNumber\": \"C9J511\"\n          }\n        }\n      },\n      \"Service\": {\n        \"Code\": \"11\",\n        \"Description\": \"Standard\"\n      },\n      \"Package\": [\n        {\n          \"Description\": \"FH3R8M108T-N1840-W - UN3268\",\n          \"Packaging\": {\n            \"Code\": \"02\",\n            \"Description\": \"Customer Supplied Package\"\n          },\n          \"Dimensions\": {\n            \"UnitOfMeasurement\": {\n              \"Code\": \"CM\"\n            },\n            \"Length\": \"10\",\n            \"Width\": \"25\",\n            \"Height\": \"32\"\n          },\n          \"PackageWeight\": {\n            \"UnitOfMeasurement\": {\n              \"Code\": \"KGS\",\n              \"Description\": \"Kilograms\"\n            },\n            \"Weight\": \"12\"\n          },\n          \"PackageServiceOptions\": {\n            \"PackageIdentifier\": \"1\",\n            \"HazMat\": {\n              \"PackagingTypeQuantity\": \"1\",\n              \"ClassDivisionNumber\": \"9\",\n              \"Quantity\": \"5\",\n              \"UOM\": \"kg\",\n              \"PackagingType\": \"4G\",\n              \"IDNumber\": \"UN3268\",\n              \"ProperShippingName\": \"SAFETY DEVICES, electrically initiated\",\n              \"PackagingInstructionCode\": \"P902\",\n              \"RegulationSet\": \"ADR\",\n              \"TransportationMode\": \"Ground\",\n              \"CommodityRegulatedLevelCode\": \"FR\",\n              \"TransportCategory\": \"4\",\n              \"TunnelRestrictionCode\": \"(E)\",\n              \"ChemicalRecordIdentifier\": \"1\"\n            }\n          },\n          \"ReferenceNumber\": [\n            {\n              \"Value\": \"FH3R8M108T-N1840-W\"\n            }\n          ]\n        }\n      ]\n    },\n    \"LabelSpecification\": {\n      \"LabelImageFormat\": {\n        \"Code\": \"GIF\"\n      },\n      \"HTTPUserAgent\": \"Mozilla/4.5\"\n    }\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "https://onlinetools.ups.com/api/shipments/v2409/ship",
+          "protocol": "https",
+          "host": [
+            "onlinetools",
+            "ups",
+            "com"
+          ],
+          "path": [
+            "api",
+            "shipments",
+            "v2409",
+            "ship"
+          ]
+        },
+        "description": "All address, service, package and DG fields are hardcoded. This production request creates a real shipment and label if UPS accepts it. Change the final transId suffix before any repeat attempt. This request was prepared for manual use and has not been sent."
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "access_token",
+      "value": "",
+      "type": "string",
+      "description": "Automatically set by the OAuth request test script; required because UPS access tokens expire."
+    }
+  ]
+}
